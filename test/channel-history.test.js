@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
 const testDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'telegram-reader-history-'))
-process.env.DB_PATH = path.join(testDataDir, 'posts.json')
-const { getRecentChannels, recordChannelVisit } = await import('../src/lib/db/index.js?history-test')
+process.env.DB_PATH = path.join(testDataDir, 'posts.sqlite')
+const { getRecentChannels, recordChannelVisit, resolveSqlitePath, closeDb } = await import('../src/lib/db/index.js?history-test')
 
 test('records public channel visits and ranks the top ten', () => {
   recordChannelVisit({ handle: 'oliservice', title: 'Oli Service' })
@@ -29,15 +30,16 @@ test('limits the result to ten channels', () => {
 })
 
 test('expires visits older than seven days', () => {
-  const databasePath = process.env.DB_PATH
-  const database = JSON.parse(fs.readFileSync(databasePath, 'utf8'))
-  database.channelHistory.push({
-    handle: 'expiredchannel',
-    title: 'Expired Channel',
-    avatar: '',
-    visits: [Date.now() - (1000 * 60 * 60 * 24 * 8)],
-  })
-  fs.writeFileSync(databasePath, JSON.stringify(database), 'utf8')
+  const { sqlitePath } = resolveSqlitePath()
+  closeDb()
+  const rawDb = new DatabaseSync(sqlitePath)
+  const expiredTs = Date.now() - (1000 * 60 * 60 * 24 * 8)
+  const expiredBucket = Math.floor(expiredTs / (1000 * 60 * 60)) * (1000 * 60 * 60)
+  rawDb.prepare(`
+    INSERT INTO channel_history (handle, title, avatar, description, hourly_visits, rolling_count, total_visits, last_visited_at)
+    VALUES (?, ?, '', '', ?, 1, 1, ?)
+  `).run('expiredchannel', 'Expired Channel', JSON.stringify({ [expiredBucket]: 1 }), expiredTs)
+  rawDb.close()
 
   assert.equal(getRecentChannels().some(channel => channel.handle === 'expiredchannel'), false)
 })
@@ -56,20 +58,17 @@ test('guarantees pinned oliservice slot in getRecentChannels even if overwhelmed
 })
 
 test('accurately records and tracks visit counts exceeding 50,000 without capping', () => {
-  const databasePath = process.env.DB_PATH
-  const database = JSON.parse(fs.readFileSync(databasePath, 'utf8'))
+  const { sqlitePath } = resolveSqlitePath()
+  closeDb()
+  const rawDb = new DatabaseSync(sqlitePath)
   const now = Date.now()
   const hourBucket = Math.floor(now / (1000 * 60 * 60)) * (1000 * 60 * 60)
 
-  database.channelHistory.push({
-    handle: 'massive_traffic_channel',
-    title: 'Massive Traffic Channel',
-    avatar: '',
-    hourlyVisits: { [hourBucket]: 75000 },
-    totalVisits: 75000,
-    lastVisitedAt: now,
-  })
-  fs.writeFileSync(databasePath, JSON.stringify(database), 'utf8')
+  rawDb.prepare(`
+    INSERT INTO channel_history (handle, title, avatar, description, hourly_visits, rolling_count, total_visits, last_visited_at)
+    VALUES (?, ?, '', '', ?, 75000, 75000, ?)
+  `).run('massive_traffic_channel', 'Massive Traffic Channel', JSON.stringify({ [hourBucket]: 75000 }), now)
+  rawDb.close()
 
   // Add one more visit to prove incremental updates beyond 50,000 work
   recordChannelVisit({ handle: 'massive_traffic_channel', title: 'Massive Traffic Channel' })

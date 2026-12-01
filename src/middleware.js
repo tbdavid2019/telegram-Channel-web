@@ -1,5 +1,13 @@
 import { getEnv, ASSET_VERSION } from './lib/env.js'
 import {
+  getClientIp,
+  isBotUserAgent,
+  isDeepCrawlerPath,
+  isPaginationOrCalendarRequest,
+  isStaticOrSystemPath,
+  createRateLimiter,
+} from './lib/request-guard.js'
+import {
   getTurnstileConfig,
   shouldBypassTurnstile,
   validateClearanceCookie,
@@ -7,22 +15,67 @@ import {
   TURNSTILE_COOKIE_NAME,
 } from './lib/turnstile.js'
 
+const checkRateLimit = createRateLimiter({ maxEntries: 10000 })
+
+function parseLimitInt(raw, fallback) {
+  const n = Number.parseInt(raw, 10)
+  return Number.isFinite(n) && n > 0 ? n : fallback
+}
+
 export async function onRequest(context, next) {
+  const pathname = context.url.pathname
+  const userAgent = context.request.headers.get('user-agent') || ''
+  const clientIp = getClientIp(context.request, context)
+  const isBot = isBotUserAgent(userAgent)
+
+  context.locals.clientIp = clientIp
+  context.locals.isBot = isBot
+
+  const rateLimitEnabled =
+    getEnv(import.meta.env, context, 'RATE_LIMIT_ENABLED') !== 'false' &&
+    process.env.NODE_ENV !== 'test'
+
+  if (rateLimitEnabled && !isStaticOrSystemPath(pathname)) {
+    const windowMs = parseLimitInt(getEnv(import.meta.env, context, 'RATE_LIMIT_WINDOW_MS'), 60000)
+    const isDeep = isDeepCrawlerPath(pathname)
+    const maxRequests = isDeep
+      ? parseLimitInt(
+          getEnv(import.meta.env, context, isBot ? 'RATE_LIMIT_BOT_DEEP_MAX' : 'RATE_LIMIT_DEEP_MAX'),
+          isBot ? 15 : 40,
+        )
+      : parseLimitInt(getEnv(import.meta.env, context, 'RATE_LIMIT_MAX'), 120)
+
+    const bucketKey = `${isDeep ? 'deep' : 'std'}:${clientIp}`
+    const limitResult = checkRateLimit(bucketKey, { maxRequests, windowMs })
+
+    if (!limitResult.allowed) {
+      return new Response('Too Many Requests', {
+        status: 429,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Retry-After': String(limitResult.retryAfterSec),
+          'Cache-Control': 'no-store',
+        },
+      })
+    }
+  }
+
   const turnstileConfig = getTurnstileConfig(import.meta.env, context)
   context.locals.TURNSTILE_SITE_KEY = turnstileConfig.siteKey
   context.locals.TURNSTILE_ENABLED = turnstileConfig.enabled
 
-  const pathname = context.url.pathname
+  const anyChannel = getEnv(import.meta.env, context, 'ANYCHANNEL') === 'true'
+  const turnstileDeepGuard = getEnv(import.meta.env, context, 'TURNSTILE_DEEP_GUARD') !== 'false'
   const routePath = pathname.replace(/\/+$/, '') || '/'
   const isChannelSubmission = routePath === '/' && context.url.searchParams.has('channel')
   const isSearchSubmission = routePath === '/search/input' && Boolean(context.url.searchParams.get('q')?.trim())
-  const requiresTurnstile = context.request.method === 'GET' && (isChannelSubmission || isSearchSubmission)
+  const isDeepPagination = anyChannel && turnstileDeepGuard && isPaginationOrCalendarRequest(pathname, context.url.searchParams)
+  const requiresTurnstile = context.request.method === 'GET' && (isChannelSubmission || isSearchSubmission || isDeepPagination)
 
   if (turnstileConfig.enabled && requiresTurnstile && !shouldBypassTurnstile(pathname)) {
     const cookieHeader = context.request.headers.get('cookie') || ''
     const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${TURNSTILE_COOKIE_NAME}=([^;]+)`))
     const cookieValue = match ? decodeURIComponent(match[1]) : null
-    const userAgent = context.request.headers.get('user-agent') || ''
 
     const isCleared = cookieValue
       ? await validateClearanceCookie(cookieValue, turnstileConfig.secretKey, userAgent)
@@ -43,7 +96,6 @@ export async function onRequest(context, next) {
     }
   }
 
-  const anyChannel = getEnv(import.meta.env, context, 'ANYCHANNEL') === 'true'
   const defaultChannel = getEnv(import.meta.env, context, 'CHANNEL')
   const channelParam = context.params?.channel
 

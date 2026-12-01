@@ -14,10 +14,18 @@ const currentChannel = Astro.params?.channel || getEnv(import.meta.env, Astro, '
 dayjs.locale(locale)
 
 // Get current month from URL or default to today in target timezone
-const urlMonth = Astro.url.searchParams.get('month')
+const rawUrlMonth = Astro.url.searchParams.get('month')
+const validUrlMonth = rawUrlMonth && /^\d{4}-\d{2}$/.test(rawUrlMonth) ? rawUrlMonth : null
 const today = dayjs().tz(tz)
-// If month param exists, use it, otherwise use current date in target timezone
-const targetDate = urlMonth ? dayjs(urlMonth).tz(tz) : today
+const minMonth = dayjs('2013-08-01').tz(tz).startOf('month')
+const maxMonth = today.startOf('month')
+// Clamp month param within [2013-08, currentMonth] to prevent infinite calendar crawl traps
+let targetDate = validUrlMonth ? dayjs(`${validUrlMonth}-01`).tz(tz) : today
+if (!targetDate.isValid() || targetDate.isAfter(maxMonth, 'month')) {
+  targetDate = today
+} else if (targetDate.isBefore(minMonth, 'month')) {
+  targetDate = minMonth
+}
 const currentMonth = targetDate.startOf('month')
 
 // Get dates with posts for the target month
@@ -62,22 +70,30 @@ const weekDays = locale.startsWith('zh')
   ? ['日', '一', '二', '三', '四', '五', '六']
   : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-// Navigation Links
+// Navigation Links (never emit future-month links to avoid infinite bot crawl loops)
 const prevMonth = currentMonth.subtract(1, 'month')
 const nextMonth = currentMonth.add(1, 'month')
+const hasPrevMonth = !prevMonth.isBefore(minMonth, 'month')
+const hasNextMonth = !nextMonth.isAfter(maxMonth, 'month')
 const prevLink = `?month=${prevMonth.format('YYYY-MM')}`
-// Only show next link if it's not in the future (optional limitation, but good for UI)
-// Actually we can allow future to see 0 posts.
 const nextLink = `?month=${nextMonth.format('YYYY-MM')}`
 ---
 
 <div class="calendar-container">
   <div class="calendar-header">
-    <a href={prevLink} class="nav-btn" aria-label="上個月" data-i18n-aria-label="previousMonth" title="上個月" data-i18n-title="previousMonth">&lt;</a>
+    {hasPrevMonth ? (
+      <a href={prevLink} rel="nofollow" class="nav-btn" aria-label="上個月" data-i18n-aria-label="previousMonth" title="上個月" data-i18n-title="previousMonth">&lt;</a>
+    ) : (
+      <span class="nav-btn nav-btn-disabled" aria-disabled="true">&lt;</span>
+    )}
     <span class="calendar-title" data-i18n-month={currentMonth.format('YYYY-MM')}>
       {currentMonth.format('YYYY年M月')}
     </span>
-    <a href={nextLink} class="nav-btn" aria-label="下個月" data-i18n-aria-label="nextMonth" title="下個月" data-i18n-title="nextMonth">&gt;</a>
+    {hasNextMonth ? (
+      <a href={nextLink} rel="nofollow" class="nav-btn" aria-label="下個月" data-i18n-aria-label="nextMonth" title="下個月" data-i18n-title="nextMonth">&gt;</a>
+    ) : (
+      <span class="nav-btn nav-btn-disabled" aria-disabled="true">&gt;</span>
+    )}
   </div>
   
   <div class="calendar-grid">
@@ -91,6 +107,7 @@ const nextLink = `?month=${nextMonth.format('YYYY-MM')}`
       ) : item.hasPost ? (
         <a 
           href={`${SITE_URL}date/${item.date}`} 
+          rel="nofollow"
           class={`calendar-day has-post ${item.isToday ? 'today' : ''}`}
           title={`${item.count} 篇文章`}
           data-i18n-title="dayArticleCount"
@@ -152,6 +169,11 @@ const nextLink = `?month=${nextMonth.format('YYYY-MM')}`
     background-color: var(--primary);
     color: var(--ink);
     border-color: var(--input-border);
+  }
+
+  .nav-btn-disabled {
+    opacity: 0.35;
+    pointer-events: none;
   }
 
   .calendar-grid {

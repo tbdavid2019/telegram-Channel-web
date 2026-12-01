@@ -2,15 +2,21 @@
 import { getEnv, assetUrl } from '../../lib/env'
 import List from '../../components/list.astro'
 import { getChannelInfo } from '../../lib/telegram'
+import { isValidNumericId } from '../../lib/request-guard'
+
+if (!isValidNumericId(Astro.params.id)) {
+  return Astro.rewrite('/404')
+}
 
 const { SITE_URL } = Astro.locals
 
-const channelInfo = await getChannelInfo(Astro)
-
-const post = await getChannelInfo(Astro, {
-  type: 'post',
-  id: Astro.params.id,
-})
+const [channelInfo, post] = await Promise.all([
+  getChannelInfo(Astro),
+  getChannelInfo(Astro, {
+    type: 'post',
+    id: Astro.params.id,
+  }),
+])
 
 const channel = {
   ...(channelInfo || {}),

@@ -26,7 +26,7 @@ fs.writeFileSync(customDbPath, JSON.stringify(initialData, null, 2), 'utf-8')
 const db = await import('../src/lib/db/index.js?perf-test')
 
 test('automated DB hygiene discards scanner probe channels on read', () => {
-  const dates = db.getDatesWithPosts('credentials')
+  const dates = db.getDatesWithPosts(30, 'credentials')
   assert.equal(dates.length, 0, 'Scanner probe channel should be pruned')
 
   const totalProbes = db.getTotalPostCount('kubeconfig')
@@ -61,9 +61,16 @@ test('savePosts does not cause duplicate writes when posts are already up-to-dat
     { id: 103, datetime: '2026-10-27T08:00:00Z', isAd: false },
   ]
 
-  const statBefore = fs.statSync(customDbPath)
-  db.savePosts(postsToSave, 'validchannel')
-  const statAfter = fs.statSync(customDbPath)
+  const sqliteFile = db.resolveSqlitePath().sqlitePath
+  const walFile = `${sqliteFile}-wal`
+  const statBefore = fs.statSync(sqliteFile)
+  const walBefore = fs.existsSync(walFile) ? fs.statSync(walFile).mtimeMs : 0
 
-  assert.equal(statBefore.mtimeMs, statAfter.mtimeMs, 'mtime should not change when posts are already indexed and unmodified')
+  db.savePosts(postsToSave, 'validchannel')
+
+  const statAfter = fs.statSync(sqliteFile)
+  const walAfter = fs.existsSync(walFile) ? fs.statSync(walFile).mtimeMs : 0
+
+  assert.equal(statBefore.mtimeMs, statAfter.mtimeMs, 'SQLite main file mtime should not change when posts are already up-to-date')
+  assert.equal(walBefore, walAfter, 'SQLite WAL mtime should not change when posts are already up-to-date')
 })

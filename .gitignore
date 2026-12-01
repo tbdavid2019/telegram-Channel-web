@@ -35,6 +35,10 @@ pnpm-debug.log*
 # runtime data cache
 /data/
 /src/data/posts.json
+/src/data/posts.sqlite*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 
 # local deployment notes
 local.md

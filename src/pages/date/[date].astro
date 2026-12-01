@@ -6,6 +6,7 @@ import Item from '../../components/item.astro'
 import TocSidebar from '../../components/toc-sidebar.astro'
 import { Calendar as CalendarIcon, ArrowLeft, ArrowRight } from 'lucide-astro'
 import { getChannelInfo } from '../../lib/telegram'
+import { isValidDateParam } from '../../lib/request-guard'
 import { savePosts, getPostIdsByDate, getAdjacentDates } from '../../lib/db'
 import dayjs from 'dayjs'
 import timezone from 'dayjs/plugin/timezone'
@@ -21,6 +22,9 @@ const locale = getEnv(import.meta.env, Astro, 'LOCALE') ?? 'en'
 
 // Get the date from URL parameter
 const { date } = Astro.params
+if (!isValidDateParam(date)) {
+  return Astro.rewrite('/404')
+}
 const targetDate = dayjs(date).format('YYYY-MM-DD')
 const displayDate = dayjs(date).locale(locale).format('YYYY年M月D日 (ddd)')
 
@@ -28,7 +32,7 @@ const displayDate = dayjs(date).locale(locale).format('YYYY年M月D日 (ddd)')
 const channel = await getChannelInfo(Astro)
 
 // Save all posts to database for indexing
-if (channel.posts && channel.posts.length > 0) {
+if (channel.posts && channel.posts.length > 0 && !Astro.locals?.isBot) {
   try {
     savePosts(channel.posts, channel.handle)
   } catch (e) {
@@ -66,7 +70,7 @@ try {
 }
 
 // SEO - don't index date pages
-const seo = { noindex: true }
+channel.seo = { ...(channel.seo || {}), noindex: true, nofollow: true }
 ---
 
 <Layout channel={channel}>

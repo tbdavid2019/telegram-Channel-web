@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /before/
+Disallow: /after/
+Disallow: /*/before/
+Disallow: /*/after/
+Disallow: /search/
 
 User-agent: GPTBot
 Disallow: /

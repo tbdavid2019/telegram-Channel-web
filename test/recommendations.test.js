@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
-import {
+
+const testDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'telegram-reader-rec-'))
+process.env.DB_PATH = path.join(testDataDir, 'posts.sqlite')
+
+const {
   parseTgNavMarkdown,
   getBundledSeed,
   getRecommendedChannels,
   getRandomChannel,
   addUserChannelToPool,
-} from '../src/lib/recommendations/index.js'
+} = await import('../src/lib/recommendations/index.js')
 
 test('parseTgNavMarkdown correctly extracts channel handle, title, category and desc', () => {
   const sampleMarkdown = `

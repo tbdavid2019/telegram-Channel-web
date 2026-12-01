@@ -19,9 +19,13 @@ const SITE_URL = rawSiteUrl.replace(/^https?:\/\/[^/]+/i, '') || '/'
 const { channel, before = true, after = true, isItem = false, showCalendar = true } = Astro.props
 const posts = channel.posts ?? []
 const tz = getEnv(import.meta.env, Astro, 'TIMEZONE') ?? 'UTC'
+const anyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL') === 'true'
+const defaultChannel = (getEnv(import.meta.env, Astro, 'CHANNEL') || '').toLowerCase().trim()
+const isBot = Boolean(Astro.locals?.isBot)
+const shouldSkipBotPublicWrite = isBot && anyChannel && channel?.handle?.toLowerCase() !== defaultChannel
 
-// Save posts to database for indexing and fast ad classification (in-memory fast path)
-if (posts.length > 0 && channel?.handle) {
+// Save posts to database for indexing and fast ad classification
+if (posts.length > 0 && channel?.handle && !shouldSkipBotPublicWrite) {
   try {
     savePosts(posts, channel.handle)
   } catch (e) {
@@ -90,7 +94,7 @@ const afterCursor = posts[0]?.id
   <div class="pages-container">
     {
       before && beforeCursor > 1 ? (
-        <a href={`${SITE_URL}before/${beforeCursor}`} title="更早的文章" data-i18n-title="olderPosts" class="page">
+        <a href={`${SITE_URL}before/${beforeCursor}`} rel="nofollow" title="更早的文章" data-i18n-title="olderPosts" class="page">
           <ArrowLeft size={15} aria-hidden="true" />
           <span data-i18n="olderPosts">更早的文章</span>
         </a>
@@ -101,14 +105,14 @@ const afterCursor = posts[0]?.id
 
     <div class="pages-info">
       {postDates.length > 0 && (
-        <a href={`${SITE_URL}date/${postDates[0]}`} class="date-link" title="依日期瀏覽" data-i18n-title="browseByDate">
+        <a href={`${SITE_URL}date/${postDates[0]}`} rel="nofollow" class="date-link" title="依日期瀏覽" data-i18n-title="browseByDate">
           {dayjs(String(postDates[0])).format('M/D')} <span data-i18n="browseByDate">依日期瀏覽</span>
         </a>
       )}
     </div>
     {
       after && afterCursor ? (
-        <a href={`${SITE_URL}after/${afterCursor}`} title="更新文章" data-i18n-title="newerPosts" class="page">
+        <a href={`${SITE_URL}after/${afterCursor}`} rel="nofollow" title="更新文章" data-i18n-title="newerPosts" class="page">
           <span data-i18n="newerPosts">更新文章</span>
           <ArrowRight size={15} aria-hidden="true" />
         </a>

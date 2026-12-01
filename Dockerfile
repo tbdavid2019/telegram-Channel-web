@@ -38,14 +38,14 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --prod --no-froze
 COPY --from=build /app/dist ./dist
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-# Create data directory for JSON database and set permissions
+# Create data directory for SQLite database and set permissions
 RUN mkdir -p /app/data && chown -R node:node /app && chmod +x /usr/local/bin/docker-entrypoint.sh
 
 VOLUME ["/app/data"]
 
 ENV HOST=0.0.0.0
 ENV PORT=4321
-ENV DB_PATH=/app/data/posts.json
+ENV DB_PATH=/app/data/posts.sqlite
 EXPOSE 4321
 
 USER root

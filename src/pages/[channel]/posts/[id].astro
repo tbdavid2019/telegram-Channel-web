@@ -1,29 +1,36 @@
 ---
 import List from '../../../components/list.astro'
 import { getChannelInfo } from '../../../lib/telegram'
+import { normalizeTelegramTarget } from '../../../lib/telegram/normalize'
+import { isValidNumericId } from '../../../lib/request-guard'
 
 const { channel: channelName, id } = Astro.params
+const target = normalizeTelegramTarget(channelName)
+
+if (!target.ok || !isValidNumericId(id)) {
+  return Astro.rewrite('/404')
+}
 
 // Update SITE_URL for local context
-Astro.locals.SITE_URL = `/${channelName}/`
+Astro.locals.SITE_URL = `/${target.handle}/`
 // Update RSS_URL for the channel-specific RSS feed
 Astro.locals.RSS_URL = `${Astro.locals.SITE_URL}rss.xml`
 
-// Get single post
-const post = await getChannelInfo(Astro, { channelName, id })
+// Fetch single post and channel metadata concurrently
+const [post, channelInfo] = await Promise.all([
+  getChannelInfo(Astro, { channelName: target.handle, id }),
+  getChannelInfo(Astro, { channelName: target.handle }),
+])
 
-const safeChannel = /^[a-zA-Z0-9_]+$/.test(channelName || '') ? channelName : ''
 if (!post || !post.id) {
-  return safeChannel ? Astro.redirect(`/${safeChannel}/`) : Astro.redirect('/')
+  return Astro.redirect(`/${target.handle}/`)
 }
-
-// Get channel info (without id to get the channel metadata)
-const channelInfo = await getChannelInfo(Astro, { channelName })
 
 // Create a channel object with the single post
 const channel = {
   ...channelInfo,
-  posts: [post]
+  posts: [post],
+  seo: post,
 }
 ---
 

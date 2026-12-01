@@ -23,6 +23,8 @@ const cache = new LRUCache({
   max: 1000, // Up to 1000 channel/post entries in memory
 })
 
+const inFlightRequests = new Map()
+
 function getVideoStickers($, item, { staticProxy, index }) {
   return $(item).find('.js-videosticker_video')?.map((_index, video) => {
     const url = $(video)?.attr('src')
@@ -218,15 +220,26 @@ export async function getChannelInfo(Astro, { before = '', after = '', q = '', t
   }
 
   const channel = normalizedTarget.handle
+  const isBot = Boolean(Astro?.locals?.isBot)
+  const shouldRecordVisit = !isBot && !before && !after && !id
   const cacheKey = JSON.stringify({ before, after, q, type, id, channelName: channel })
   const cachedResult = cache.get(cacheKey)
 
   if (cachedResult) {
-    if (cachedResult.handle && cachedResult.title) {
+    if (shouldRecordVisit && cachedResult.handle && cachedResult.title) {
       recordChannelVisit(cachedResult)
     }
     console.info('Match Cache', { before, after, q, type, id, channelName: channel })
     return structuredClone(cachedResult)
+  }
+
+  const existingFlight = inFlightRequests.get(cacheKey)
+  if (existingFlight) {
+    const sharedResult = await existingFlight
+    if (shouldRecordVisit && sharedResult?.handle && sharedResult?.title) {
+      recordChannelVisit(sharedResult)
+    }
+    return structuredClone(sharedResult)
   }
 
   // In ANYCHANNEL mode, don't use proxy - direct CDN access works better
@@ -235,99 +248,111 @@ export async function getChannelInfo(Astro, { before = '', after = '', q = '', t
 
   const url = id ? `https://${host}/${channel}/${id}?embed=1&mode=tme` : `https://${host}/s/${channel}`
 
-  console.info('Fetching', url, { before, after, q, type, id, channelName })
-  
-  let html
+  const flightPromise = (async () => {
+    console.info('Fetching', url, { before, after, q, type, id, channelName })
+
+    let html
+    try {
+      html = await $fetch(url, {
+        // Use clean headers instead of forwarding browser headers which can cause connection issues
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'Connection': 'keep-alive',
+        },
+        query: {
+          before: before || undefined,
+          after: after || undefined,
+          q: q || undefined,
+        },
+        retry: 1,
+        retryDelay: 500,
+        timeout: 8000, // 8 second timeout to protect thread pool from hanging upstreams
+      })
+    } catch (error) {
+      console.error('Fetch error:', error.message, { url, before, after, q, type, id })
+      const failedResult = {
+        handle: channel,
+        posts: [],
+        title: '',
+        description: '',
+        descriptionHTML: '',
+        avatar: '',
+        errorCode: 'fetch_failed',
+        telegramUrl: normalizedTarget.url,
+      }
+      // Short 60s cache for failures to protect Telegram upstream from crawler bombardment
+      cache.set(cacheKey, failedResult, { ttl: 60 * 1000 })
+      return failedResult
+    }
+
+    if (!html) {
+      console.error('Empty response received', { url, before, after, q, type, id })
+      const emptyResult = {
+        handle: channel,
+        posts: [],
+        title: '',
+        description: '',
+        descriptionHTML: '',
+        avatar: '',
+        errorCode: 'empty_response',
+        telegramUrl: normalizedTarget.url,
+      }
+      cache.set(cacheKey, emptyResult, { ttl: 60 * 1000 })
+      return emptyResult
+    }
+
+    const $ = cheerio.load(html, {}, false)
+    const title = $('.tgme_channel_info_header_title')?.text()?.trim()
+    if (id) {
+      const post = getPost($, null, { channel, staticProxy })
+      cache.set(cacheKey, post)
+      return post
+    }
+
+    if (!title) {
+      const pageTitle = $('title')?.text()?.trim() || ''
+      const errorCode = /join (?:group )?chat/i.test(pageTitle) ? 'invite' : 'no_public_preview'
+      const unsupported = {
+        handle: channel,
+        posts: [],
+        title: '',
+        description: '',
+        descriptionHTML: '',
+        avatar: '',
+        errorCode,
+        telegramUrl: normalizedTarget.url,
+      }
+      cache.set(cacheKey, unsupported)
+      return unsupported
+    }
+    const posts = $('.tgme_channel_history  .tgme_widget_message_wrap')?.map((index, item) => {
+      return getPost($, item, { channel, staticProxy, index })
+    })?.get()?.reverse().filter(post => ['text'].includes(post.type) && post.id && post.content)
+
+    const channelInfo = {
+      handle: channel,
+      posts,
+      title,
+      description: $('.tgme_channel_info_description')?.text(),
+      descriptionHTML: sanitizeDescription(modifyHTMLContent($, $('.tgme_channel_info_description'))?.html()),
+      avatar: $('.tgme_page_photo_image img')?.attr('src'),
+    }
+
+    cache.set(cacheKey, channelInfo)
+    return channelInfo
+  })()
+
+  inFlightRequests.set(cacheKey, flightPromise)
   try {
-    html = await $fetch(url, {
-      // Use clean headers instead of forwarding browser headers which can cause connection issues
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.5',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'Connection': 'keep-alive',
-      },
-      query: {
-        before: before || undefined,
-        after: after || undefined,
-        q: q || undefined,
-      },
-      retry: 1,
-      retryDelay: 500,
-      timeout: 8000, // 8 second timeout to protect thread pool from hanging upstreams
-    })
-  } catch (error) {
-    console.error('Fetch error:', error.message, { url, before, after, q, type, id })
-    const failedResult = {
-      handle: channel,
-      posts: [],
-      title: '',
-      description: '',
-      descriptionHTML: '',
-      avatar: '',
-      errorCode: 'fetch_failed',
-      telegramUrl: normalizedTarget.url,
+    const result = await flightPromise
+    if (shouldRecordVisit && result?.handle && result?.title) {
+      recordChannelVisit(result)
     }
-    // Short 60s cache for failures to protect Telegram upstream from crawler bombardment
-    cache.set(cacheKey, failedResult, { ttl: 60 * 1000 })
-    return failedResult
+    return structuredClone(result)
+  } finally {
+    inFlightRequests.delete(cacheKey)
   }
-
-  if (!html) {
-    console.error('Empty response received', { url, before, after, q, type, id })
-    const emptyResult = {
-      handle: channel,
-      posts: [],
-      title: '',
-      description: '',
-      descriptionHTML: '',
-      avatar: '',
-      errorCode: 'empty_response',
-      telegramUrl: normalizedTarget.url,
-    }
-    cache.set(cacheKey, emptyResult, { ttl: 60 * 1000 })
-    return emptyResult
-  }
-
-  const $ = cheerio.load(html, {}, false)
-  const title = $('.tgme_channel_info_header_title')?.text()?.trim()
-  if (id) {
-    const post = getPost($, null, { channel, staticProxy })
-    cache.set(cacheKey, post)
-    return post
-  }
-
-  if (!title) {
-    const pageTitle = $('title')?.text()?.trim() || ''
-    const errorCode = /join (?:group )?chat/i.test(pageTitle) ? 'invite' : 'no_public_preview'
-    const unsupported = {
-      handle: channel,
-      posts: [],
-      title: '',
-      description: '',
-      descriptionHTML: '',
-      avatar: '',
-      errorCode,
-      telegramUrl: normalizedTarget.url,
-    }
-    cache.set(cacheKey, unsupported)
-    return unsupported
-  }
-  const posts = $('.tgme_channel_history  .tgme_widget_message_wrap')?.map((index, item) => {
-    return getPost($, item, { channel, staticProxy, index })
-  })?.get()?.reverse().filter(post => ['text'].includes(post.type) && post.id && post.content)
-
-  const channelInfo = {
-    handle: channel,
-    posts,
-    title,
-    description: $('.tgme_channel_info_description')?.text(),
-    descriptionHTML: sanitizeDescription(modifyHTMLContent($, $('.tgme_channel_info_description'))?.html()),
-    avatar: $('.tgme_page_photo_image img')?.attr('src'),
-  }
-
-  recordChannelVisit(channelInfo)
-  cache.set(cacheKey, channelInfo)
-  return channelInfo
 }

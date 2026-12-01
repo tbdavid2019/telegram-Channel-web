@@ -73,6 +73,12 @@ docker run -d \
 | `AD_DETECTION_DISABLED`                                | 設為 `true` 時停用 Clef-Flash AI 廣告過濾。                 | `false`                    |
 | `CLEF_PRIMARY_URL`                                     | Clef-Flash SystemOne 主推論端點。                           | `https://clef.create360.ai/v1/systemone` |
 | `CLEF_FALLBACK_URL`                                    | Clef-Flash SystemOne 備援端點。                             | `https://clef.aiurl.tw/v1/systemone`     |
+| `DB_PATH`                                              | SQLite 資料庫檔案路徑（相容舊版 `posts.json` 設定並自動對應 `.sqlite`）。 | `/app/data/posts.sqlite` |
+| `MAX_POSTS_PER_CHANNEL`                                | 單一頻道在 SQLite 中保留的最新文章上限（`ANYCHANNEL=true` 預設 `500`，單頻道預設 `1000`）。 | `500` |
+| `MAX_TOTAL_POSTS`                                      | SQLite 文章總筆數上限，超過時自動淘汰最舊資料（`ANYCHANNEL=true` 預設 `50000`）。 | `50000` |
+| `DB_PUBLIC_POST_WRITE`                                 | 設為 `false` 時，`ANYCHANNEL=true` 僅寫入主頻道文章，停用任意頻道寫入。 | `true` |
+| `RATE_LIMIT_ENABLED`                                   | 是否啟用應用層每 IP 滑動視窗限流（支援 `CF-Connecting-IP`）。 | `true` |
+| `RATE_LIMIT_DEEP_MAX` / `RATE_LIMIT_BOT_DEEP_MAX`      | 深層分頁／文章／日期路由每分鐘請求上限（預設一般 `40`、爬蟲 `15`）。 | `40` / `15` |
 | `HEADER_INJECT`、`FOOTER_INJECT`、`SIDEBAR_INJECT`     | 插入受信任的 HTML 或 script。                               | 見下方說明                 |
 
 ### 嵌入內容

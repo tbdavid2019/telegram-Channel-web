@@ -6,6 +6,8 @@ import Item from '../../../components/item.astro'
 import TocSidebar from '../../../components/toc-sidebar.astro'
 import { Calendar as CalendarIcon, ArrowLeft, ArrowRight } from 'lucide-astro'
 import { getChannelInfo } from '../../../lib/telegram'
+import { normalizeTelegramTarget } from '../../../lib/telegram/normalize'
+import { isValidDateParam } from '../../../lib/request-guard'
 import { savePosts, getPostIdsByDate, getAdjacentDates } from '../../../lib/db'
 import dayjs from 'dayjs'
 import timezone from 'dayjs/plugin/timezone'
@@ -16,33 +18,38 @@ dayjs.extend(utc)
 dayjs.extend(timezone)
 
 const { channel: channelName, date } = Astro.params
+const target = normalizeTelegramTarget(channelName)
+
+if (!target.ok || !isValidDateParam(date)) {
+  return Astro.rewrite('/404')
+}
 
 // Update SITE_URL for local context
-const channelUrl = `/${channelName}/`
+const channelUrl = `/${target.handle}/`
 Astro.locals.SITE_URL = channelUrl
 // Update RSS_URL for the channel-specific RSS feed
 Astro.locals.RSS_URL = `${Astro.locals.SITE_URL}rss.xml`
 
 const tz = getEnv(import.meta.env, Astro, 'TIMEZONE') ?? 'UTC'
 const locale = getEnv(import.meta.env, Astro, 'LOCALE') ?? 'en'
+const anyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL') === 'true'
+const defaultChannel = (getEnv(import.meta.env, Astro, 'CHANNEL') || '').toLowerCase().trim()
+const isBot = Boolean(Astro.locals?.isBot)
+const shouldSkipBotPublicWrite = isBot && anyChannel && target.handle.toLowerCase() !== defaultChannel
 
 const targetDate = dayjs(date).format('YYYY-MM-DD')
 const displayDate = dayjs(date).locale(locale).format('YYYY年M月D日 (ddd)')
 
 // Get channel info (fetch recent posts to ensure DB has some data)
-// Note: This might not fetch *old* posts if they are not in the recent list.
-// For full archive support, one would need a more complex fetcher or persistent DB.
-// We accept the limitation that only recently cached/fetched posts might be indexable for now,
-// or we rely on what's already in the DB if persisted.
-const channel = await getChannelInfo(Astro, { channelName })
+const channel = await getChannelInfo(Astro, { channelName: target.handle })
 
 if (!channel || !channel.title) {
   return Astro.redirect('/')
 }
 
-if (channel.posts && channel.posts.length > 0) {
+if (channel.posts && channel.posts.length > 0 && !shouldSkipBotPublicWrite) {
   try {
-    savePosts(channel.posts, channelName)
+    savePosts(channel.posts, target.handle)
   } catch (e) {
     console.error('Failed to save posts:', e.message)
   }
@@ -51,7 +58,7 @@ if (channel.posts && channel.posts.length > 0) {
 // Get post IDs for this date from database
 let datePostIds = []
 try {
-  datePostIds = getPostIdsByDate(targetDate, channelName, tz)
+  datePostIds = getPostIdsByDate(targetDate, target.handle, tz)
 } catch (e) {
   console.error('Failed to get posts by date:', e.message)
 }
@@ -69,12 +76,12 @@ const posts = channel.posts?.filter(post => {
 // Get adjacent dates
 let adjacentDates = { prevDate: null, nextDate: null }
 try {
-  adjacentDates = getAdjacentDates(targetDate, 30, channelName, tz)
+  adjacentDates = getAdjacentDates(targetDate, 30, target.handle, tz)
 } catch (e) {
   console.error('Failed to get adjacent dates:', e.message)
 }
 
-const seo = { noindex: true }
+channel.seo = { ...(channel.seo || {}), noindex: true, nofollow: true }
 ---
 
 <Layout channel={channel}>

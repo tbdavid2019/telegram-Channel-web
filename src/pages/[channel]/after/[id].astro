@@ -1,18 +1,31 @@
 ---
 import List from '../../../components/list.astro'
 import { getChannelInfo } from '../../../lib/telegram'
+import { normalizeTelegramTarget } from '../../../lib/telegram/normalize'
+import { isValidNumericId } from '../../../lib/request-guard'
 
 const { channel: channelName, id } = Astro.params
+const target = normalizeTelegramTarget(channelName)
+
+if (!target.ok || !isValidNumericId(id)) {
+  return Astro.rewrite('/404')
+}
 
 // Update SITE_URL for local context
-Astro.locals.SITE_URL = `/${channelName}/`
+Astro.locals.SITE_URL = `/${target.handle}/`
 // Update RSS_URL for the channel-specific RSS feed
 Astro.locals.RSS_URL = `${Astro.locals.SITE_URL}rss.xml`
 
-const channel = await getChannelInfo(Astro, { channelName, after: id })
+const channel = await getChannelInfo(Astro, { channelName: target.handle, after: id })
 
 if (!channel || !channel.title) {
   return Astro.redirect('/')
+}
+
+channel.seo = {
+  ...(channel.seo || {}),
+  noindex: true,
+  nofollow: true,
 }
 ---
 

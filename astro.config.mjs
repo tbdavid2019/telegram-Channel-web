@@ -85,6 +85,7 @@ export default defineConfig({
               'node:querystring',
               'node:child_process',
               'node:inspector',
+              'node:sqlite',
             ]
           : [],
       ],
