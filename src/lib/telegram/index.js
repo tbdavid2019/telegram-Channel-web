@@ -227,7 +227,7 @@ export async function getChannelInfo(Astro, { before = '', after = '', q = '', t
 
   if (cachedResult) {
     if (shouldRecordVisit && cachedResult.handle && cachedResult.title) {
-      recordChannelVisit(cachedResult)
+      await recordChannelVisit(cachedResult).catch(err => console.warn('recordChannelVisit error:', err.message))
     }
     console.info('Match Cache', { before, after, q, type, id, channelName: channel })
     return structuredClone(cachedResult)
@@ -237,7 +237,7 @@ export async function getChannelInfo(Astro, { before = '', after = '', q = '', t
   if (existingFlight) {
     const sharedResult = await existingFlight
     if (shouldRecordVisit && sharedResult?.handle && sharedResult?.title) {
-      recordChannelVisit(sharedResult)
+      await recordChannelVisit(sharedResult).catch(err => console.warn('recordChannelVisit error:', err.message))
     }
     return structuredClone(sharedResult)
   }
@@ -349,7 +349,7 @@ export async function getChannelInfo(Astro, { before = '', after = '', q = '', t
   try {
     const result = await flightPromise
     if (shouldRecordVisit && result?.handle && result?.title) {
-      recordChannelVisit(result)
+      await recordChannelVisit(result).catch(err => console.warn('recordChannelVisit error:', err.message))
     }
     return structuredClone(result)
   } finally {

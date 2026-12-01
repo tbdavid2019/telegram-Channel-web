@@ -49,7 +49,7 @@ if (!channel || !channel.title) {
 
 if (channel.posts && channel.posts.length > 0 && !shouldSkipBotPublicWrite) {
   try {
-    savePosts(channel.posts, target.handle)
+    await savePosts(channel.posts, target.handle)
   } catch (e) {
     console.error('Failed to save posts:', e.message)
   }
@@ -58,7 +58,7 @@ if (channel.posts && channel.posts.length > 0 && !shouldSkipBotPublicWrite) {
 // Get post IDs for this date from database
 let datePostIds = []
 try {
-  datePostIds = getPostIdsByDate(targetDate, target.handle, tz)
+  datePostIds = await getPostIdsByDate(targetDate, target.handle, tz)
 } catch (e) {
   console.error('Failed to get posts by date:', e.message)
 }
@@ -76,7 +76,7 @@ const posts = channel.posts?.filter(post => {
 // Get adjacent dates
 let adjacentDates = { prevDate: null, nextDate: null }
 try {
-  adjacentDates = getAdjacentDates(targetDate, 30, target.handle, tz)
+  adjacentDates = await getAdjacentDates(targetDate, 30, target.handle, tz)
 } catch (e) {
   console.error('Failed to get adjacent dates:', e.message)
 }

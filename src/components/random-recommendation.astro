@@ -4,7 +4,7 @@ import { getEnv } from '../lib/env'
 import { Dices, RotateCw, ArrowRight } from 'lucide-astro'
 
 const { currentHandle = '' } = Astro.props
-const initialChannel = getRandomChannel(currentHandle)
+const initialChannel = await getRandomChannel(currentHandle)
 
 const anyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL') === 'true'
 const readerBase = getEnv(import.meta.env, Astro, 'READER_URL') || 'https://telegram.david888.com'

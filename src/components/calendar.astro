@@ -35,9 +35,9 @@ try {
   // The DB function expects 'YYYY-MM' format and respects timezone
   const yearMonth = currentMonth.format('YYYY-MM')
   if (getDatesByMonth) {
-    datesWithPosts = getDatesByMonth(yearMonth, currentChannel, tz)
+    datesWithPosts = await getDatesByMonth(yearMonth, currentChannel, tz)
   } else {
-    datesWithPosts = getDatesWithPosts(31, currentChannel, tz) 
+    datesWithPosts = await getDatesWithPosts(31, currentChannel, tz) 
   }
 } catch (e) {
   console.error('Failed to get dates with posts:', e.message)

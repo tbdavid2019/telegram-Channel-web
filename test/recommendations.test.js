@@ -48,22 +48,22 @@ test('getBundledSeed returns default channels list with at least 50 items', () =
   assert.ok(first.title)
 })
 
-test('getRandomChannel returns a valid channel and respects excludeHandle', () => {
+test('getRandomChannel returns a valid channel and respects excludeHandle', async () => {
   const seed = getBundledSeed()
   const firstHandle = seed[0].handle
-  const picked = getRandomChannel(firstHandle)
+  const picked = await getRandomChannel(firstHandle)
   assert.ok(picked, 'Should return a channel')
   assert.notEqual(picked.handle.toLowerCase(), firstHandle.toLowerCase(), 'Should not return excluded handle')
 })
 
-test('addUserChannelToPool dynamically adds user-entered channels into recommendation pool', () => {
-  const added = addUserChannelToPool({
+test('addUserChannelToPool dynamically adds user-entered channels into recommendation pool', async () => {
+  const added = await addUserChannelToPool({
     handle: 'my_custom_user_channel',
     title: 'Custom User Channel',
     description: 'A user submitted channel',
   })
   assert.equal(added, true)
-  const channels = getRecommendedChannels()
+  const channels = await getRecommendedChannels()
   const found = channels.find(c => c.handle === 'my_custom_user_channel')
   assert.ok(found, 'Should find newly added user channel in recommendation pool')
   assert.equal(found.title, 'Custom User Channel')

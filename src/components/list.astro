@@ -27,7 +27,7 @@ const shouldSkipBotPublicWrite = isBot && anyChannel && channel?.handle?.toLower
 // Save posts to database for indexing and fast ad classification
 if (posts.length > 0 && channel?.handle && !shouldSkipBotPublicWrite) {
   try {
-    savePosts(posts, channel.handle)
+    await savePosts(posts, channel.handle)
   } catch (e) {
     console.error('Failed to save posts to database:', e.message)
   }

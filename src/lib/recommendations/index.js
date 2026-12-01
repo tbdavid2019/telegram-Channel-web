@@ -255,7 +255,7 @@ export async function syncRecommendations() {
  * 2. Remote directory recommendations (tgnav.com)
  * 3. User-entered and visited channels from history (動態納入使用者自行輸入與瀏覽過的頻道)
  */
-export function getRecommendedChannels() {
+export async function getRecommendedChannels() {
   const cached = readCacheFile()
   const now = Date.now()
 
@@ -285,7 +285,7 @@ export function getRecommendedChannels() {
 
   // 3. User-entered and visited channels (動態納入使用者自行輸入與瀏覽過的頻道，隨機池非固定)
   try {
-    const visited = getVisitedChannels()
+    const visited = await getVisitedChannels()
     for (const item of visited) {
       if (!item || !item.handle) continue
       const key = item.handle.toLowerCase()
@@ -315,12 +315,12 @@ export function getRecommendedChannels() {
 /**
  * Dynamically register a user-entered channel into the recommendation pool.
  */
-export function addUserChannelToPool({ handle, title = '', description = '', category = '用戶探索' } = {}) {
+export async function addUserChannelToPool({ handle, title = '', description = '', category = '用戶探索' } = {}) {
   if (!handle) return false
   const cleanHandle = String(handle).replace(/^@/, '').trim().toLowerCase()
   if (!/^[a-zA-Z0-9_]{3,64}$/.test(cleanHandle)) return false
 
-  recordChannelVisit({
+  await recordChannelVisit({
     handle: cleanHandle,
     title: title || `@${cleanHandle}`,
     description,
@@ -331,8 +331,8 @@ export function addUserChannelToPool({ handle, title = '', description = '', cat
 /**
  * Pick a random channel from the recommendations pool.
  */
-export function getRandomChannel(excludeHandle = '') {
-  const channels = getRecommendedChannels()
+export async function getRandomChannel(excludeHandle = '') {
+  const channels = await getRecommendedChannels()
   if (!channels || channels.length === 0) {
     return { handle: 'oliservice', title: '選出潛力股 | 投資新聞濃縮包 | 333', category: '精選' }
   }

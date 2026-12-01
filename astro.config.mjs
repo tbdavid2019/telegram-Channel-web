@@ -54,6 +54,7 @@ export default defineConfig({
     ssr: {
       noExternal: process.env.DOCKER ? !!process.env.DOCKER : undefined,
       external: [
+        'pg-native',
         ...adapterProvider === 'cloudflare_pages'
           ? [
               'module',

@@ -13,17 +13,17 @@ export async function GET(Astro) {
   if (addHandle) {
     const addTitle = url.searchParams.get('title') || ''
     const addDesc = url.searchParams.get('desc') || ''
-    addUserChannelToPool({ handle: addHandle, title: addTitle, description: addDesc })
+    await addUserChannelToPool({ handle: addHandle, title: addTitle, description: addDesc })
   }
 
   const exclude = url.searchParams.get('exclude') || ''
-  const randomChannel = getRandomChannel(exclude)
+  const randomChannel = await getRandomChannel(exclude)
 
   if (isJson) {
     return Response.json({
       ok: true,
       channel: randomChannel,
-      totalPoolCount: getRecommendedChannels().length,
+      totalPoolCount: (await getRecommendedChannels()).length,
     })
   }
 

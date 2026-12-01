@@ -7,7 +7,7 @@ const PINNED_HANDLE = 'oliservice'
 const PINNED_DEFAULT_TITLE = '選出潛力股 | 投資新聞濃縮包 | 333'
 
 const { channels, limit = 30, currentHandle = '' } = Astro.props
-const rawRecent = channels ?? getRecentChannels(limit, { pinHandle: PINNED_HANDLE })
+const rawRecent = channels ?? (await getRecentChannels(limit, { pinHandle: PINNED_HANDLE }))
 
 const visitedChannels = Array.isArray(rawRecent) ? rawRecent : []
 const pinnedChannel = visitedChannels.find(channel => channel.handle.toLowerCase() === PINNED_HANDLE) || {
