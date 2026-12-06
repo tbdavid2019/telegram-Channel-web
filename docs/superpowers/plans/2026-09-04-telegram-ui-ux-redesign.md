@@ -250,4 +250,4 @@ Then commit with: `git commit -am "feat: redesign Telegram reader UI"` after con
 
 Run: `git push origin master`
 
-Confirm the GitHub Actions build succeeds, then verify the 10.9.0.9 Watchtower deployment updates the container and live routes return the new footer, typography, and article separation.
+Confirm the GitHub Actions build succeeds, then verify the Watchtower deployment updates the container and live routes return the new footer, typography, and article separation.

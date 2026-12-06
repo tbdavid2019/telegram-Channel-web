@@ -41,8 +41,8 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/tg-channel-2-web
-            ghcr.io/tbdavid2019/tg-channel-2-web
+            ${{ secrets.DOCKERHUB_USERNAME }}/telegram-channel-web
+            ghcr.io/tbdavid2019/telegram-channel-web
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=branch

@@ -2,11 +2,11 @@
   "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
   "skills": [
     {
-      "name": "broadcastchannel-site",
+      "name": "telegram-channel-web",
       "type": "skill-md",
       "description": "Discover Telegram channel posts, feeds, and links from telegram.david888.com. Use when you need public channel content from this site.",
-      "url": "/.well-known/agent-skills/broadcastchannel-site/SKILL.md",
-      "digest": "sha256:f537b0741ff80b3be692186112850b110c1156f39eeb850271a068555b0dc630"
+      "url": "/.well-known/agent-skills/telegram-channel-web/SKILL.md",
+      "digest": "sha256:8c0a61a6e6a3ca968808c5de9973af3d913844bcfc97ef4c8321d7dcdde98625"
     }
   ]
 }

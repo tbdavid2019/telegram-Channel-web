@@ -8,6 +8,12 @@
   - 升級核心框架與介面套件：`astro` (`^7.4.5` → `^7.4.14`)、`@astrojs/node` (`^11.1.9` → `^11.1.15`)、`@astrojs/cloudflare` (`^14.4.4` → `^14.4.10`)、`@astrojs/netlify` (`^8.2.11` → `^8.2.14`)、`@astrojs/vercel` (`^11.0.18` → `^11.0.20`)、`@edgeone/astro` (`^1.1.5` → `^1.2.0`)、`@astrojs/rss` (`^4.0.19` → `^4.0.20`)、`@sentry/astro` (`^11.10.0` → `^11.23.0`)、`@lucide/astro` (`^1.67.0` → `^1.88.0`)、`typescript` (`^5.9.3` → `^6.0.3`)、`wrangler` (`^4.156.2` → `^4.171.0`)、`workerd` (`^1.20261103.1` → `^1.20261203.1`)。
   - 更新 `pnpm.overrides` 安全下限：`tar` (`>=8.0.2`)、`fast-xml-parser` (`>=5.12.1`)、`minimatch` (`>=11.0.8`)、`cross-spawn` (`>=7.1.1 <8.0.0`)、`glob` (`>=14.0.6 <15.0.0`)、`ws` (`>=8.23.0`)，通過 `pnpm audit` 零漏洞檢查。
 
+### Changed
+
+- **統一專案與映像命名為 `telegram-channel-web`**：
+  - 將 `package.json`、`README.md`、`.env.example`、`david.sh`、`.github/workflows/docker.yml`、`public/llms.txt`、`src/pages/static/[...url].js` 及 Agent Skills（`public/.well-known/agent-skills/telegram-channel-web/SKILL.md`、`index.json` 與對應 SHA-256 digest）由舊稱 `broadcastchannel` / `tg-channel-2-web` 統一更新為 `telegram-channel-web`（GitHub 倉庫連結與本地 git remote 更新為 `tbdavid2019/telegram-Channel-web`）。
+  - 清除過時主機部署紀錄與相關計畫註記。
+
 ### Fixed
 
 - **修正 Vercel Adapter 路由編譯相容性 (`package.json`)**：將 `pnpm.overrides` 中的 `path-to-regexp` 由 `>=6.3.0` 收斂為 `^6.3.0`，避免誤升至 `9.0.0` 導致 `@astrojs/vercel` 產生 `/_astro/(.*)` header pattern 報錯；實測全部 5 種部署介面（`node`、`cloudflare_pages`、`netlify`、`vercel`、`edgeone`）皆建置通過且 50/50 單元測試全數通過。
@@ -41,7 +47,7 @@
 
 ### Deployed
 
-- UI 與現代化改版以 commit `0783ef8` 推送至 `master` 並通過 GitHub Actions（Run `#44266191224`）建置；已於正式主機 `10.9.0.9` 更新 `broadcastchannel1` / `broadcastchannel2` / `broadcastchannel3` 至映像 `287cfdc8e5c2`，並實測 `telegram.david888.com`、`stock.david888.com`、`cost.david888.com` 回應 HTTP 200、無效路徑回傳 HTTP 404。
+- UI 與現代化改版以 commit `0783ef8` 推送至 `master` 並通過 GitHub Actions（Run `#44266191224`）建置；已於正式主機更新容器至映像 `287cfdc8e5c2`，並實測 `telegram.david888.com`、`stock.david888.com`、`cost.david888.com` 回應 HTTP 200、無效路徑回傳 HTTP 404。
 
 
 ## 2026-11-12

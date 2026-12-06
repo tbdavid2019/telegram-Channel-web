@@ -1,8 +1,8 @@
-# BroadcastChannel
+# telegram-channel-web
 
-![BroadcastChannel screenshot](image.png)
+![telegram-channel-web screenshot](image.png)
 
-將 Telegram 公開頻道轉換為可搜尋、可訂閱的網站。BroadcastChannel 以 Astro server rendering 建置，提供文章頁、RSS、日期瀏覽與可選的任意頻道模式。
+將 Telegram 公開頻道轉換為可搜尋、可訂閱的網站。`telegram-channel-web` 以 Astro server rendering 建置，提供文章頁、RSS、日期瀏覽與可選的任意頻道模式。
 
 ## 功能
 
@@ -37,14 +37,14 @@ Docker image 使用 Node adapter，資料庫檔案保存在 `/app/data`。請保
 容器啟動時會初始化 `/app/data` 的 owner，然後降權以 `node` 使用者執行服務。
 
 ```bash
-docker build -t broadcastchannel .
+docker build -t telegram-channel-web .
 
 docker run -d \
-  --name broadcastchannel \
+  --name telegram-channel-web \
   --env-file .env \
   -p 3333:4321 \
-  -v broadcastchannel-data:/app/data \
-  broadcastchannel
+  -v telegram-channel-web-data:/app/data \
+  telegram-channel-web
 ```
 
 更新部署時，重建 image 後以相同的 env file 與 volume 重新建立容器。`.env`、`.env2`、`.env3` 及 `key/` 均被 Docker build context 排除，避免設定值進入 image。
@@ -103,7 +103,7 @@ DB_PATH=/app/data/posts.sqlite
 
 # 範例 2：切換 PostgreSQL（設定 DATABASE_URL 亦可省略 DB_DRIVER）
 DB_DRIVER=postgres
-DATABASE_URL=postgresql://user:password@db:5432/broadcastchannel
+DATABASE_URL=postgresql://user:password@db:5432/telegram-channel-web
 
 # 範例 3：純記憶體或無狀態模式（Serverless / 防止爬蟲寫爆磁碟）
 DB_DRIVER=memory

@@ -48,7 +48,7 @@ export async function GET({ params, url }) {
     const response = await fetch(target.toString(), {
       method: 'GET',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; BroadcastChannelProxy/1.0)',
+        'User-Agent': 'Mozilla/5.0 (compatible; TelegramChannelWebProxy/1.0)',
         'Accept': '*/*',
       },
     })

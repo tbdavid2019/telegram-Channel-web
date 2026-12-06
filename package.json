@@ -1,5 +1,5 @@
 {
-  "name": "broadcast-channel",
+  "name": "telegram-channel-web",
   "type": "module",
   "version": "0.1.8",
   "private": true,

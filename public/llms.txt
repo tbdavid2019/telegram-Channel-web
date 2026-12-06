@@ -74,4 +74,4 @@
 ## 相關連結
 
 - [技術提供：david888.com](https://david888.com/)
-- [GitHub 原始碼](https://github.com/tbdavid2019/tg-Channel-2-web): 專案程式碼、部署設定與版本異動。
+- [GitHub 原始碼](https://github.com/tbdavid2019/telegram-Channel-web): 專案程式碼、部署設定與版本異動。

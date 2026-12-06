@@ -1,9 +1,9 @@
 ---
-name: broadcastchannel-site
+name: telegram-channel-web
 description: Discover Telegram channel posts, feeds, and links from telegram.david888.com. Use when you need public channel content from this site.
 ---
 
-# BroadcastChannel Site
+# telegram-channel-web Site
 
 ## When to use
 
