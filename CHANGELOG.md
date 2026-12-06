@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-07
+
+### Security
+
+- **全面修復 Dependabot 安全漏洞與待合併依賴 PR (`package.json`, `pnpm-lock.yaml`)**：
+  - 升級核心框架與介面套件：`astro` (`^7.4.5` → `^7.4.14`)、`@astrojs/node` (`^11.1.9` → `^11.1.15`)、`@astrojs/cloudflare` (`^14.4.4` → `^14.4.10`)、`@astrojs/netlify` (`^8.2.11` → `^8.2.14`)、`@astrojs/vercel` (`^11.0.18` → `^11.0.20`)、`@edgeone/astro` (`^1.1.5` → `^1.2.0`)、`@astrojs/rss` (`^4.0.19` → `^4.0.20`)、`@sentry/astro` (`^11.10.0` → `^11.23.0`)、`@lucide/astro` (`^1.67.0` → `^1.88.0`)、`typescript` (`^5.9.3` → `^6.0.3`)、`wrangler` (`^4.156.2` → `^4.171.0`)、`workerd` (`^1.20261103.1` → `^1.20261203.1`)。
+  - 更新 `pnpm.overrides` 安全下限：`tar` (`>=8.0.2`)、`fast-xml-parser` (`>=5.12.1`)、`minimatch` (`>=11.0.8`)、`cross-spawn` (`>=7.1.1 <8.0.0`)、`glob` (`>=14.0.6 <15.0.0`)、`ws` (`>=8.23.0`)，通過 `pnpm audit` 零漏洞檢查。
+
+### Fixed
+
+- **修正 Vercel Adapter 路由編譯相容性 (`package.json`)**：將 `pnpm.overrides` 中的 `path-to-regexp` 由 `>=6.3.0` 收斂為 `^6.3.0`，避免誤升至 `9.0.0` 導致 `@astrojs/vercel` 產生 `/_astro/(.*)` header pattern 報錯；實測全部 5 種部署介面（`node`、`cloudflare_pages`、`netlify`、`vercel`、`edgeone`）皆建置通過且 50/50 單元測試全數通過。
+
+
 ## 2026-11-18
 
 ### Added
