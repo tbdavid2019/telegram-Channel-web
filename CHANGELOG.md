@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11
+
+### Security
+
+- **補強 `css-what` 安全漏洞並鎖定相依版本 (`package.json`, `pnpm-lock.yaml`)**：
+  - 於 `pnpm.overrides` 新增 `css-what: >=8.1.0`，修復 `GHSA-4x64-245j-54h4`、`GHSA-2xp8-p559-r942`、`GHSA-9j36-46c5-8qff` 共 6 項 moderate 安全漏洞（`astro > svgo > css-what` 與 `cheerio > cheerio-select > css-what`）。
+  - 維持 `path-to-regexp: ^6.3.0` 相容性設定；實測 `pnpm audit` 0 漏洞、`cheerio` 選擇器 smoke test 通過、50/50 單元測試全數通過，且全部 5 種 Astro 部署介面（`node`/`DOCKER`、`cloudflare_pages`、`netlify`、`vercel`、`edgeone`）皆建置成功。
+
+
 ## 2026-12-07
 
 ### Security
