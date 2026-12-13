@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14
+
+### Changed
+
+- **分析追蹤器由 Flow 改為 InsightFlare (`src/layouts/base.astro`)**：移除舊 Flow 追蹤 script，改用 InsightFlare（siteId `ed31fb21-976a-4d37-9c7c-35fac00ecb49`）。
+
 ## 2026-12-11
 
 ### Security
