@@ -71,8 +71,7 @@ docker run -d \
 | `TURNSTILE_SECRET`                                     | Cloudflare Turnstile 後端 Secret Key（設定後啟用人機防護）。 | `0x4AAAAAA...`             |
 | `TURNSTILE_ENABLED`                                    | 是否啟用 Turnstile 防爬蟲人機驗證（預設 `true`）。          | `true`                     |
 | `AD_DETECTION_DISABLED`                                | 設為 `true` 時停用 Clef-Flash AI 廣告過濾。                 | `false`                    |
-| `CLEF_PRIMARY_URL`                                     | Clef-Flash SystemOne 主推論端點。                           | `https://clef.create360.ai/v1/systemone` |
-| `CLEF_FALLBACK_URL`                                    | Clef-Flash SystemOne 備援端點。                             | `https://clef.aiurl.tw/v1/systemone`     |
+| `CLEF_PRIMARY_URL`                                     | Clef-Flash SystemOne 推論端點。                             | `https://clef.create360.ai/v1/systemone` |
 | `DB_DRIVER`                                            | 資料庫後端驅動：`sqlite`（預設）、`postgres`、`memory`、`none`。設定 `DATABASE_URL` 時會自動啟用 `postgres`。 | `sqlite` |
 | `DB_PATH`                                              | SQLite 資料庫檔案路徑（相容舊版 `posts.json` 設定並自動對應 `.sqlite`；僅在未設定 `DB_DRIVER` 時，設為 `:memory:` 會自動切換為純 JS `memory` 驅動，若設 `DB_DRIVER=sqlite` 則開啟 `node:sqlite` 記憶體庫）。 | `/app/data/posts.sqlite` |
 | `DATABASE_URL`                                         | PostgreSQL 連線字串（設定後未指定 `DB_DRIVER` 時自動切換為 `postgres`）。 | `postgres://user:pass@host:5432/tg` |

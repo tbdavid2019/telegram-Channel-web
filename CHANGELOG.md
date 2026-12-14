@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **移除 Clef-Flash 備援端點設定 (`src/lib/ad-detector.js`, `test/ad-detector.test.js`, `README.md`)**：刪除已失效的 `CLEF_FALLBACK_URL`（`https://clef.aiurl.tw/v1/systemone`）與備援切換邏輯，僅保留 `CLEF_PRIMARY_URL`（`https://clef.create360.ai/v1/systemone`）與 fail-open 容錯機制。
 - **分析追蹤器由 Flow 改為 InsightFlare (`src/layouts/base.astro`)**：移除舊 Flow 追蹤 script，改用 InsightFlare（siteId `ed31fb21-976a-4d37-9c7c-35fac00ecb49`）。
 
 ## 2026-12-11

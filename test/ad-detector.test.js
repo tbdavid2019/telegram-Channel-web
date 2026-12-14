@@ -76,50 +76,26 @@ test('detectIsAd correctly uses primary endpoint and parses noul probability', a
   }
 })
 
-test('detectIsAd seamlessly falls back to fallback node when primary fails (500/timeout)', async () => {
-  let primaryCalled = false
-  let fallbackCalled = false
-
-  const primaryServer = http.createServer((req, res) => {
-    primaryCalled = true
+test('detectIsAd fails open (returns false, never throws) when primary returns non-200 or is unreachable', async () => {
+  const errorServer = http.createServer((req, res) => {
     res.writeHead(500, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ error: 'Primary server error' }))
   })
 
-  const fallbackServer = http.createServer((req, res) => {
-    fallbackCalled = true
-    res.writeHead(200, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify({
-      model: 'clef-flash-q4',
-      answers: { is_ad: { type: 'noul', noul: 0.88 } }
-    }))
-  })
-
-  await new Promise(resolve => primaryServer.listen(0, resolve))
-  await new Promise(resolve => fallbackServer.listen(0, resolve))
-
-  const pPort = primaryServer.address().port
-  const fPort = fallbackServer.address().port
+  await new Promise(resolve => errorServer.listen(0, resolve))
+  const ePort = errorServer.address().port
 
   try {
-    const isAd = await detectIsAd('這是測試備援轉移的推廣廣告訊息。', {
-      primaryUrl: `http://localhost:${pPort}/v1/systemone`,
-      fallbackUrl: `http://localhost:${fPort}/v1/systemone`,
+    assert.equal(await detectIsAd('這是測試伺服器錯誤時的推廣廣告訊息。', {
+      primaryUrl: `http://localhost:${ePort}/v1/systemone`,
       timeoutMs: 2000,
-    })
-    assert.equal(primaryCalled, true)
-    assert.equal(fallbackCalled, true)
-    assert.equal(isAd, true)
+    }), false)
   } finally {
-    primaryServer.close()
-    fallbackServer.close()
+    errorServer.close()
   }
-})
 
-test('detectIsAd fails open (returns false, never throws) when both nodes fail', async () => {
-  const isAd = await detectIsAd('隨便貼文內容，兩台皆掛掉的測試', {
+  const isAd = await detectIsAd('隨便貼文內容，節點無法連線的測試', {
     primaryUrl: 'http://127.0.0.1:59999/v1/systemone',
-    fallbackUrl: 'http://127.0.0.1:59998/v1/systemone',
     timeoutMs: 300,
   })
   assert.equal(isAd, false)
@@ -160,7 +136,6 @@ test('detectIsAd handles malformed json gracefully by failing open', async () =>
   try {
     const isAd = await detectIsAd('測試異常回應', {
       primaryUrl: `http://localhost:${port}/v1/systemone`,
-      fallbackUrl: `http://localhost:${port}/v1/systemone`,
       timeoutMs: 2000,
     })
     assert.equal(isAd, false)

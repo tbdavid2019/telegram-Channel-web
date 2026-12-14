@@ -1,11 +1,10 @@
 /**
  * Clef-Flash SystemOne Ad Detection Module
  * Evaluates whether Telegram posts are advertisements, sponsored promotions, or spam.
- * Includes Primary + Fallback dual-node redundancy, 30s timeout, and fail-open resilience.
+ * Uses the Clef-Flash primary endpoint with 30s timeout and fail-open resilience.
  */
 
 export const CLEF_PRIMARY_URL = 'https://clef.create360.ai/v1/systemone'
-export const CLEF_FALLBACK_URL = 'https://clef.aiurl.tw/v1/systemone'
 export const CLEF_TIMEOUT_MS = 30000
 
 /**
@@ -59,7 +58,6 @@ export function fastHeuristicCheck(text, channel = '') {
  * @param {object} [options]
  * @param {string} [options.channel] - Channel handle for contextual understanding
  * @param {string} [options.primaryUrl] - Custom primary URL override
- * @param {string} [options.fallbackUrl] - Custom fallback URL override
  * @param {number} [options.timeoutMs] - Timeout in milliseconds (default 30s)
  * @param {number} [options.threshold] - Probability threshold for ad (default 0.75)
  * @returns {Promise<boolean>} - true if classified as ad, false otherwise
@@ -73,7 +71,6 @@ export async function detectIsAd(text, options = {}) {
   if (clean.length < 5) return false
 
   const primaryUrl = options.primaryUrl || process.env.CLEF_PRIMARY_URL || CLEF_PRIMARY_URL
-  const fallbackUrl = options.fallbackUrl || process.env.CLEF_FALLBACK_URL || CLEF_FALLBACK_URL
   const timeoutMs = options.timeoutMs || CLEF_TIMEOUT_MS
   const threshold = options.threshold ?? 0.75
   const channel = options.channel || ''
@@ -116,30 +113,10 @@ export async function detectIsAd(text, options = {}) {
       }
     }
   } catch (err) {
-    console.warn(`[AdDetector] Primary node (${primaryUrl}) failed or timed out: ${err.message}. Trying fallback node...`)
+    console.warn(`[AdDetector] Primary node (${primaryUrl}) failed or timed out: ${err.message}.`)
   }
 
-  // 2. Fallback: Clef-Flash-Q4 Node
-  try {
-    const res = await fetch(fallbackUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-
-    if (res.ok) {
-      const data = await res.json()
-      const noul = data.answers?.is_ad?.noul
-      if (typeof noul === 'number') {
-        return noul >= threshold
-      }
-    }
-  } catch (err) {
-    console.warn(`[AdDetector] Fallback node (${fallbackUrl}) failed or timed out: ${err.message}.`)
-  }
-
-  // 3. Fail-open fallback: Never block or break reading
+  // 2. Fail-open fallback: Never block or break reading
   return false
 }
 
@@ -147,6 +124,5 @@ export default {
   detectIsAd,
   fastHeuristicCheck,
   CLEF_PRIMARY_URL,
-  CLEF_FALLBACK_URL,
   CLEF_TIMEOUT_MS,
 }
