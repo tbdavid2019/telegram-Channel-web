@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
-    "@lucide/astro": "^1.88.0",
+    "@lucide/astro": "^1.91.0",
     "@sentry/astro": "^11.23.0",
     "cheerio": "^1.2.0",
     "dayjs": "^1.11.23",
