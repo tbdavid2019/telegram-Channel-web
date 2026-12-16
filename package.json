@@ -33,7 +33,7 @@
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@astrojs/cloudflare": "^14.4.10",
-    "@astrojs/netlify": "^8.2.14",
+    "@astrojs/netlify": "^8.2.15",
     "@astrojs/node": "^11.1.15",
     "@astrojs/vercel": "^11.0.20",
     "@edgeone/astro": "^1.2.0",
