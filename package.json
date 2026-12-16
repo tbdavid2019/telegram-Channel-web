@@ -35,7 +35,7 @@
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/netlify": "^8.2.15",
     "@astrojs/node": "^11.1.15",
-    "@astrojs/vercel": "^11.0.20",
+    "@astrojs/vercel": "^12.0.1",
     "@edgeone/astro": "^1.2.0",
     "@types/prismjs": "^1.26.6",
     "astro": "^7.5.1",
