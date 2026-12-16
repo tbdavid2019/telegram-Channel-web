@@ -55,8 +55,8 @@ importers:
         specifier: ^4.0.20
         version: 4.0.20
       '@lucide/astro':
-        specifier: ^1.88.0
-        version: 1.88.0(astro@7.4.14(@netlify/blobs@11.1.7)(@types/node@24.10.1)(@vercel/functions@3.12.1(ws@8.23.1(bufferutil@4.0.8)(utf-8-validate@5.0.10)))(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        specifier: ^1.91.0
+        version: 1.91.0(astro@7.4.14(@netlify/blobs@11.1.7)(@types/node@24.10.1)(@vercel/functions@3.12.1(ws@8.23.1(bufferutil@4.0.8)(utf-8-validate@5.0.10)))(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@sentry/astro':
         specifier: ^11.23.0
         version: 11.23.0(astro@7.4.14(@netlify/blobs@11.1.7)(@types/node@24.10.1)(@vercel/functions@3.12.1(ws@8.23.1(bufferutil@4.0.8)(utf-8-validate@5.0.10)))(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vite@8.3.5(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.171.0(@types/node@24.10.1)(bufferutil@4.0.8)(utf-8-validate@5.0.10))
@@ -1323,8 +1323,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@lucide/astro@1.88.0':
-    resolution: {integrity: sha512-Ozvoq+rElRjFMKcELlRnIdvYCPk3/Qdggt/SKH8uFk1tzMMMcZEO9mnEq/gCFixHvb/zISwuxdPXzSoSqP2doQ==}
+  '@lucide/astro@1.91.0':
+    resolution: {integrity: sha512-tF+WT5zzxNi6xDiSdyl4c4I3NvQpGH6XL3VhNmZsnXTnbmSYeRVy5qhXDgtGn3bHFwf2IY4tvrx3TmRd7Yg7oA==}
     peerDependencies:
       astro: ^4 || ^5 || ^6 || ^7
 
@@ -6972,7 +6972,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lucide/astro@1.88.0(astro@7.4.14(@netlify/blobs@11.1.7)(@types/node@24.10.1)(@vercel/functions@3.12.1(ws@8.23.1(bufferutil@4.0.8)(utf-8-validate@5.0.10)))(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@lucide/astro@1.91.0(astro@7.4.14(@netlify/blobs@11.1.7)(@types/node@24.10.1)(@vercel/functions@3.12.1(ws@8.23.1(bufferutil@4.0.8)(utf-8-validate@5.0.10)))(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       astro: 7.4.14(@netlify/blobs@11.1.7)(@types/node@24.10.1)(@vercel/functions@3.12.1(ws@8.23.1(bufferutil@4.0.8)(utf-8-validate@5.0.10)))(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
