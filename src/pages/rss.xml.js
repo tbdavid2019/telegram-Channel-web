@@ -16,16 +16,18 @@ export async function GET(Astro) {
   url.pathname = SITE_URL
   url.search = ''
 
+  const rssBeautify = ['true', '1', 'yes'].includes(String(getEnv(import.meta.env, Astro, 'RSS_BEAUTIFY') || '').toLowerCase())
+
   const response = await rss({
     title: `${tag ? `${tag} | ` : ''}${channel.title}`,
     description: channel.description,
     site: url.origin,
     trailingSlash: false,
-    stylesheet: getEnv(import.meta.env, Astro, 'RSS_BEAUTIFY') ? '/rss.xsl' : undefined,
+    stylesheet: rssBeautify ? '/rss.xsl' : undefined,
     items: posts.map(item => ({
       link: `posts/${item.id}`,
       title: item.title,
-      description: item.description,
+      description: item.description || item.text || '',
       pubDate: new Date(item.datetime),
       content: sanitizeHtml(item.content, {
         allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'video', 'audio']),
@@ -42,7 +44,7 @@ export async function GET(Astro) {
     })),
   })
 
-  response.headers.set('Content-Type', 'text/xml')
+  response.headers.set('Content-Type', 'text/xml; charset=utf-8')
   response.headers.set('Cache-Control', 'public, max-age=3600')
 
   return response

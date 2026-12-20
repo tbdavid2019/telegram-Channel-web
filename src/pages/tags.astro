@@ -10,7 +10,7 @@ channel.seo = {
   title: 'Tags',
 }
 
-const tags = (getEnv(import.meta.env, Astro, 'TAGS') || '').split(',')
+const tags = (getEnv(import.meta.env, Astro, 'TAGS') || '').split(',').map(t => t.trim()).filter(Boolean)
 ---
 
 <Layout channel={channel}>
@@ -22,7 +22,7 @@ const tags = (getEnv(import.meta.env, Astro, 'TAGS') || '').split(',')
     {
       tags.map((tag: string) => (
         <div class="tag-cloud-item">
-          <a href={`/search/result?q=${encodeURIComponent(tag)}`} class="tag">
+          <a href={`/search/${encodeURIComponent(tag)}`} class="tag">
             {tag}
           </a>
           {/* <span class="tag-cloud-item-count">0</span> */}

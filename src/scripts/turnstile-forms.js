@@ -2,17 +2,41 @@ const protectedFormSelector = 'form[data-turnstile-action]'
 const TURNSTILE_COOKIE_NAME = 'tg_turnstile_pass'
 
 let globalWidgetId = null
-let currentToken = null
+let globalWidgetAction = null
 let pendingResolver = null
 
-function hasClearance() {
+let serverClearancePromise = null
+
+function hasLocalClearance() {
   try {
-    if (sessionStorage.getItem(TURNSTILE_COOKIE_NAME) === '1') return true
-    const cookies = document.cookie ? document.cookie.split(';') : []
-    return cookies.some(c => c.trim().startsWith(`${TURNSTILE_COOKIE_NAME}=`))
+    return sessionStorage.getItem(TURNSTILE_COOKIE_NAME) === '1'
   } catch {
     return false
   }
+}
+
+async function hasClearance() {
+  if (hasLocalClearance()) return true
+  if (!serverClearancePromise) {
+    serverClearancePromise = fetch('/api/turnstile-verify', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+      .then(res => (res.ok ? res.json() : { cleared: false }))
+      .then((data) => {
+        if (data?.cleared) {
+          markClearance()
+          return true
+        }
+        return false
+      })
+      .catch(() => false)
+      .finally(() => {
+        serverClearancePromise = null
+      })
+  }
+  return serverClearancePromise
 }
 
 function markClearance() {
@@ -44,7 +68,8 @@ function getGlobalContainer() {
 }
 
 function acquireTurnstileToken(action = 'channel_search') {
-  if (hasClearance()) return Promise.resolve('')
+  if (hasLocalClearance()) return Promise.resolve('')
+  if (pendingResolver) return Promise.resolve('')
 
   loadTurnstileScript()
   const container = getGlobalContainer()
@@ -61,24 +86,33 @@ function acquireTurnstileToken(action = 'channel_search') {
       // Show container smoothly
       container.style.display = 'block'
 
+      if (globalWidgetId !== null && globalWidgetAction !== action) {
+        try {
+          window.turnstile.remove(globalWidgetId)
+        } catch {}
+        globalWidgetId = null
+        globalWidgetAction = null
+      }
+
       if (globalWidgetId !== null) {
         try {
           window.turnstile.reset(globalWidgetId)
         } catch {
           globalWidgetId = null
+          globalWidgetAction = null
         }
       }
 
       if (globalWidgetId === null) {
         const siteKey = container.dataset.sitekey || '0x4AAAAAAEvqf7unH6MrhIv2'
         try {
+          globalWidgetAction = action
           globalWidgetId = window.turnstile.render(container, {
             sitekey: siteKey,
             action,
             size: 'flexible',
             theme: 'light',
             callback(token) {
-              currentToken = token
               container.style.display = 'none'
               if (pendingResolver) {
                 const cb = pendingResolver
@@ -87,7 +121,7 @@ function acquireTurnstileToken(action = 'channel_search') {
               }
             },
             'expired-callback'() {
-              currentToken = null
+              // Token expired before submission; next submit will re-render/reset.
             },
             'error-callback'() {
               container.style.display = 'none'
@@ -100,6 +134,7 @@ function acquireTurnstileToken(action = 'channel_search') {
           })
         } catch {
           container.style.display = 'none'
+          globalWidgetAction = null
           if (pendingResolver) {
             const cb = pendingResolver
             pendingResolver = null
@@ -115,8 +150,12 @@ function acquireTurnstileToken(action = 'channel_search') {
 
 // Preload Turnstile script quietly in background so it's warm when needed
 if (typeof window !== 'undefined') {
-  if (!hasClearance()) {
-    setTimeout(loadTurnstileScript, 1000)
+  if (!hasLocalClearance()) {
+    setTimeout(() => {
+      hasClearance().then((cleared) => {
+        if (!cleared) loadTurnstileScript()
+      })
+    }, 1000)
   }
 }
 
@@ -126,15 +165,22 @@ document.addEventListener('submit', async (event) => {
   if (!(form instanceof HTMLFormElement) || !form.matches(protectedFormSelector)) return
   if (form.dataset.turnstileVerified === 'true') return
 
-  // 1. Fast Path: If already cleared by cookie/session, submit immediately with 0 delay!
-  if (hasClearance()) {
+  // 1. Fast Path: If already cleared in this tab session, submit immediately with 0 delay!
+  if (hasLocalClearance()) {
     form.dataset.turnstileVerified = 'true'
     return
   }
 
-  // 2. Slow Path: Needs verification
+  // 2. Slow Path: Check HttpOnly clearance cookie via status endpoint, then show widget if needed
   event.preventDefault()
   event.stopImmediatePropagation()
+
+  const clearedByCookie = await hasClearance()
+  if (clearedByCookie) {
+    form.dataset.turnstileVerified = 'true'
+    form.requestSubmit()
+    return
+  }
 
   const submitBtn = form.querySelector('button[type="submit"]')
   const originalBtnText = submitBtn?.textContent || ''

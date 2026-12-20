@@ -12,6 +12,8 @@ import { ArrowLeft, ArrowUp, ExternalLink, BookOpen, X } from 'lucide-astro'
 const { channel, posts = [], isItem = false } = Astro.props
 
 const tz = getEnv(import.meta.env, Astro, 'TIMEZONE') ?? 'UTC'
+const locale = getEnv(import.meta.env, Astro, 'LOCALE') || 'zh-tw'
+dayjs.locale(locale)
 const isAnyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL') === 'true'
 const hasComments = Boolean(getEnv(import.meta.env, Astro, 'COMMENTS'))
 
@@ -35,7 +37,6 @@ const backUrl = isItem
   ? (channelHandle ? `/${channelHandle}/` : '/')
   : (isAnyChannel ? '/' : '#top')
 const backLabel = isItem ? '返回頻道' : (isAnyChannel ? '所有頻道' : '回到頁首')
-const backArrow = isItem || isAnyChannel ? '←' : '↑'
 
 let tocItems = []
 

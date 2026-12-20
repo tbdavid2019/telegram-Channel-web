@@ -18,12 +18,12 @@ Astro.locals.RSS_URL = `${Astro.locals.SITE_URL}rss.xml`
 
 // Fetch single post and channel metadata concurrently
 const [post, channelInfo] = await Promise.all([
-  getChannelInfo(Astro, { channelName: target.handle, id }),
+  getChannelInfo(Astro, { channelName: target.handle, type: 'post', id }),
   getChannelInfo(Astro, { channelName: target.handle }),
 ])
 
 if (!post || !post.id) {
-  return Astro.redirect(`/${target.handle}/`)
+  return Astro.rewrite('/404')
 }
 
 // Create a channel object with the single post

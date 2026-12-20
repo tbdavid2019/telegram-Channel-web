@@ -6,8 +6,9 @@ import Item from '../../components/item.astro'
 import TocSidebar from '../../components/toc-sidebar.astro'
 import { Calendar as CalendarIcon, ArrowLeft, ArrowRight } from 'lucide-astro'
 import { getChannelInfo } from '../../lib/telegram'
+import { getPostsForDate } from '../../lib/telegram/date-posts'
 import { isValidDateParam } from '../../lib/request-guard'
-import { savePosts, getPostIdsByDate, getAdjacentDates } from '../../lib/db'
+import { savePosts, getAdjacentDates } from '../../lib/db'
 import dayjs from 'dayjs'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
@@ -40,23 +41,13 @@ if (channel.posts && channel.posts.length > 0 && !Astro.locals?.isBot) {
   }
 }
 
-// Get post IDs for this date from database
-let datePostIds = []
-try {
-  datePostIds = await getPostIdsByDate(targetDate, channel.handle, tz)
-} catch (e) {
-  console.error('Failed to get posts by date:', e.message)
-}
-
-// Filter posts for this date using Half-Open interval [00:00:00, 24:00:00)
-const dayStartMs = dayjs.tz(targetDate, tz).startOf('day').valueOf()
-const dayEndMs = dayjs.tz(targetDate, tz).add(1, 'day').startOf('day').valueOf()
-
-const posts = channel.posts?.filter(post => {
-  if (!post.datetime) return false
-  const postMs = new Date(post.datetime).getTime()
-  return postMs >= dayStartMs && postMs < dayEndMs
-}) || []
+// Resolve posts for this date (fresh timeline first, then DB-indexed historical posts)
+const posts = await getPostsForDate(Astro, {
+  channel,
+  channelName: channel.handle,
+  targetDate,
+  tz,
+})
 
 // If we have more posts in DB than current fetch, we may need to fetch more
 // For now, use what we have from the current fetch

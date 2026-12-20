@@ -28,11 +28,13 @@ const inFlightRequests = new Map()
 function getVideoStickers($, item, { staticProxy, index }) {
   return $(item).find('.js-videosticker_video')?.map((_index, video) => {
     const url = $(video)?.attr('src')
+    if (!url) return ''
     const imgurl = $(video).find('img')?.attr('src')
+    const fallbackImg = imgurl ? `<img class="sticker" src="${staticProxy + imgurl}" alt="Video Sticker" loading="${index > 15 ? 'eager' : 'lazy'}" />` : ''
     return `
     <div style="background-image: none; width: 256px;">
-      <video src="${staticProxy + url}" width="100%" height="100%" alt="Video Sticker" preload muted autoplay loop playsinline disablepictureinpicture >
-        <img class="sticker" src="${staticProxy + imgurl}" alt="Video Sticker" loading="${index > 15 ? 'eager' : 'lazy'}" />
+      <video src="${staticProxy + url}" width="100%" height="100%" preload="metadata" muted autoplay loop playsinline disablepictureinpicture>
+        ${fallbackImg}
       </video>
     </div>
     `
@@ -42,6 +44,7 @@ function getVideoStickers($, item, { staticProxy, index }) {
 function getImageStickers($, item, { staticProxy, index }) {
   return $(item).find('.tgme_widget_message_sticker')?.map((_index, image) => {
     const url = $(image)?.attr('data-webp')
+    if (!url) return ''
     return `<img class="sticker" src="${staticProxy + url}" style="width: 256px;" alt="Sticker" loading="${index > 15 ? 'eager' : 'lazy'}" decoding="async" />`
   })?.get()?.join('')
 }
@@ -50,7 +53,8 @@ function getImages($, item, { staticProxy, id, index, title }) {
   const safeTitle = escapeAttr(title)
   const fallbackLabelAttr = safeTitle ? '' : ' aria-label="圖片預覽" data-i18n-aria-label="expandImageFallback"'
   const images = $(item).find('.tgme_widget_message_photo_wrap')?.map((_index, photo) => {
-    const url = $(photo).attr('style').match(/url\(["'](.*?)["']/)?.[1]
+    const url = $(photo).attr('style')?.match(/url\(["'](.*?)["']/)?.[1]
+    if (!url) return ''
     const popoverId = `modal-${id}-${_index}`
     return `
       <button type="button" class="image-preview-button image-preview-wrap" popovertarget="${popoverId}" popovertargetaction="show"${fallbackLabelAttr}>
@@ -60,31 +64,39 @@ function getImages($, item, { staticProxy, id, index, title }) {
         <img class="modal-img" src="${staticProxy + url}" alt="${safeTitle}" loading="lazy" decoding="async" />
       </button>
     `
-  })?.get()
-  return images.length ? `<div class="image-list-container ${images.length % 2 === 0 ? 'image-list-even' : 'image-list-odd'}">${images?.join('')}</div>` : ''
+  })?.get()?.filter(Boolean) || []
+  return images.length ? `<div class="image-list-container ${images.length % 2 === 0 ? 'image-list-even' : 'image-list-odd'}">${images.join('')}</div>` : ''
 }
 
 function getVideo($, item, { staticProxy, index }) {
   const video = $(item).find('.tgme_widget_message_video_wrap video')
-  video?.attr('src', staticProxy + video?.attr('src'))
-    ?.attr('controls', true)
-    ?.attr('preload', index > 15 ? 'auto' : 'metadata')
-    ?.attr('playsinline', true)
-    .attr('webkit-playsinline', true)
+  const videoSrc = video?.attr('src')
+  if (videoSrc) {
+    video.attr('src', staticProxy + videoSrc)
+      .attr('controls', true)
+      .attr('preload', index > 15 ? 'auto' : 'metadata')
+      .attr('playsinline', true)
+      .attr('webkit-playsinline', true)
+  }
 
   const roundVideo = $(item).find('.tgme_widget_message_roundvideo_wrap video')
-  roundVideo?.attr('src', staticProxy + roundVideo?.attr('src'))
-    ?.attr('controls', true)
-    ?.attr('preload', index > 15 ? 'auto' : 'metadata')
-    ?.attr('playsinline', true)
-    .attr('webkit-playsinline', true)
-  return $.html(video) + $.html(roundVideo)
+  const roundSrc = roundVideo?.attr('src')
+  if (roundSrc) {
+    roundVideo.attr('src', staticProxy + roundSrc)
+      .attr('controls', true)
+      .attr('preload', index > 15 ? 'auto' : 'metadata')
+      .attr('playsinline', true)
+      .attr('webkit-playsinline', true)
+  }
+  return (videoSrc ? $.html(video) : '') + (roundSrc ? $.html(roundVideo) : '')
 }
 
 function getAudio($, item, { staticProxy }) {
   const audio = $(item).find('.tgme_widget_message_voice')
-  audio?.attr('src', staticProxy + audio?.attr('src'))
-    ?.attr('controls', true)
+  const audioSrc = audio?.attr('src')
+  if (!audioSrc) return ''
+  audio.attr('src', staticProxy + audioSrc)
+    .attr('controls', true)
   return $.html(audio)
 }
 
@@ -110,8 +122,12 @@ function getReply($, item, { channel }) {
 
   const href = reply?.attr('href')
   if (href) {
-    const url = new URL(href)
-    reply?.attr('href', `${url.pathname}`.replace(new RegExp(`/${channel}/`, 'i'), '/posts/'))
+    try {
+      const url = new URL(href, 'https://t.me')
+      reply?.attr('href', `${url.pathname}`.replace(new RegExp(`/${channel}/`, 'i'), '/posts/'))
+    } catch {
+      // Ignore malformed reply links
+    }
   }
 
   return $.html(reply)
@@ -143,8 +159,11 @@ function modifyHTMLContent($, content, { index } = {}) {
 
       const code = $(pre).text()
       const language = flourite(code, { shiki: true, noUnknown: true })?.language || 'text'
-      const highlightedCode = prism.highlight(code, prism.languages[language], language)
-      $(pre).html(`<code class="language-${language}">${highlightedCode}</code>`)
+      const grammar = prism.languages[language]
+      if (grammar) {
+        const highlightedCode = prism.highlight(code, grammar, language)
+        $(pre).html(`<code class="language-${language}">${highlightedCode}</code>`)
+      }
     }
     catch (error) {
       console.error(error)
@@ -184,7 +203,7 @@ function getPost($, item, { channel, staticProxy, index = 0 }) {
       p2 = 'https://'
     }
     if (p2?.startsWith('t.me')) {
-      return false
+      return match
     }
     return `${p1}${staticProxy}${p2}`
   })
@@ -243,8 +262,8 @@ export async function getChannelInfo(Astro, { before = '', after = '', q = '', t
   }
 
   // In ANYCHANNEL mode, don't use proxy - direct CDN access works better
-  const anyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL')
-  const staticProxy = anyChannel ? '' : (getEnv(import.meta.env, Astro, 'STATIC_PROXY') ?? '/static/')
+  const isAnyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL') === 'true'
+  const staticProxy = isAnyChannel ? '' : (getEnv(import.meta.env, Astro, 'STATIC_PROXY') ?? '/static/')
 
   const url = id ? `https://${host}/${channel}/${id}?embed=1&mode=tme` : `https://${host}/s/${channel}`
 
@@ -308,6 +327,10 @@ export async function getChannelInfo(Astro, { before = '', after = '', q = '', t
     const title = $('.tgme_channel_info_header_title')?.text()?.trim()
     if (id) {
       const post = getPost($, null, { channel, staticProxy })
+      if (!post?.id) {
+        cache.set(cacheKey, null, { ttl: 60 * 1000 })
+        return null
+      }
       cache.set(cacheKey, post)
       return post
     }

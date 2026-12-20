@@ -1332,13 +1332,13 @@ html.has-js .back-to-top-fab:not(.is-visible) {
 
 .toc-link {
   display: block;
-  padding: 5px 8px 5px 12px;
+  padding: 6px 10px;
   font-size: var(--text-meta);
   line-height: 1.4;
   color: var(--text-muted);
   text-decoration: none;
-  border-left: 2px solid transparent;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
   word-break: break-word;
   position: relative;
@@ -1349,12 +1349,12 @@ html.has-js .back-to-top-fab:not(.is-visible) {
   background: var(--saffron-tint);
 }
 
-/* Active indicator bar matching 2md.aiurl.tw with red arrow */
+/* Active pill highlight without one-sided accent bar */
 .toc-link.is-active {
-  border-left-color: var(--deep-blue);
+  border-color: color-mix(in srgb, var(--deep-blue) 20%, transparent);
   color: var(--deep-blue);
   font-weight: 700;
-  background: var(--deep-blue-tint);
+  background: var(--deep-blue-tint-strong);
 }
 
 /* Mobile / Tablet Floating Trigger and Native <dialog> Sheet */
@@ -1537,7 +1537,7 @@ html.has-js .back-to-top-fab:not(.is-visible) {
   text-decoration: none;
   font-size: var(--text-meta);
   line-height: 1.4;
-  border-left: 3px solid transparent;
+  border: 1px solid transparent;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -1547,7 +1547,7 @@ html.has-js .back-to-top-fab:not(.is-visible) {
 }
 
 .mobile-toc-item.is-active {
-  border-left-color: var(--deep-blue);
+  border-color: color-mix(in srgb, var(--deep-blue) 22%, transparent);
   background: var(--deep-blue-tint-strong);
   font-weight: 700;
   color: var(--deep-blue);

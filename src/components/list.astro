@@ -55,13 +55,10 @@ for (const post of posts) {
   }
 }
 
-// Get today and yesterday for pagination
-const today = dayjs().tz(tz).format('YYYY-MM-DD')
-const yesterday = dayjs().tz(tz).subtract(1, 'day').format('YYYY-MM-DD')
-
 // For cursor-based pagination fallback
 const beforeCursor = posts[posts.length - 1]?.id
 const afterCursor = posts[0]?.id
+const hasPagination = posts.length > 0 && ((before && beforeCursor > 1) || postDates.length > 0 || (after && afterCursor))
 ---
 
 <Layout channel={channel}>
@@ -75,52 +72,56 @@ const afterCursor = posts[0]?.id
   
   <slot />
 
-  <div class="items">
-    {
-      dayGroups.map((dayGroup) => (
-        <section class="day-group" aria-label={`${dayGroup.dateKey} 的文章`}>
-          <header class="day-marker" id={`day-${dayGroup.dateKey}`}>
-            <time datetime={dayGroup.dateKey}>{dayGroup.dateLabel}</time>
-            <span data-i18n="articleCount" data-i18n-count={dayGroup.posts.length}>{dayGroup.posts.length} 篇</span>
-          </header>
-          <div class="day-group-items">
-            {dayGroup.posts.map((post) => <Item post={{ ...post, channel: channel.handle }} isItem={isItem} />)}
-          </div>
-        </section>
-      ))
-    }
-  </div>
-
-  <div class="pages-container">
-    {
-      before && beforeCursor > 1 ? (
-        <a href={`${SITE_URL}before/${beforeCursor}`} rel="nofollow" title="更早的文章" data-i18n-title="olderPosts" class="page">
-          <ArrowLeft size={15} aria-hidden="true" />
-          <span data-i18n="olderPosts">更早的文章</span>
-        </a>
-      ) : (
-        <span class="page-placeholder">&nbsp;</span>
-      )
-    }
-
-    <div class="pages-info">
-      {postDates.length > 0 && (
-        <a href={`${SITE_URL}date/${postDates[0]}`} rel="nofollow" class="date-link" title="依日期瀏覽" data-i18n-title="browseByDate">
-          {dayjs(String(postDates[0])).format('M/D')} <span data-i18n="browseByDate">依日期瀏覽</span>
-        </a>
-      )}
+  {dayGroups.length > 0 && (
+    <div class="items">
+      {
+        dayGroups.map((dayGroup) => (
+          <section class="day-group" aria-label={`${dayGroup.dateKey} 的文章`}>
+            <header class="day-marker" id={`day-${dayGroup.dateKey}`}>
+              <time datetime={dayGroup.dateKey}>{dayGroup.dateLabel}</time>
+              <span data-i18n="articleCount" data-i18n-count={dayGroup.posts.length}>{dayGroup.posts.length} 篇</span>
+            </header>
+            <div class="day-group-items">
+              {dayGroup.posts.map((post) => <Item post={{ ...post, channel: channel.handle }} isItem={isItem} />)}
+            </div>
+          </section>
+        ))
+      }
     </div>
-    {
-      after && afterCursor ? (
-        <a href={`${SITE_URL}after/${afterCursor}`} rel="nofollow" title="更新文章" data-i18n-title="newerPosts" class="page">
-          <span data-i18n="newerPosts">更新文章</span>
-          <ArrowRight size={15} aria-hidden="true" />
-        </a>
-      ) : (
-        <span class="page-placeholder">&nbsp;</span>
-      )
-    }
-  </div>
+  )}
+
+  {hasPagination && (
+    <div class="pages-container">
+      {
+        before && beforeCursor > 1 ? (
+          <a href={`${SITE_URL}before/${beforeCursor}`} rel="nofollow" title="更早的文章" data-i18n-title="olderPosts" class="page">
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span data-i18n="olderPosts">更早的文章</span>
+          </a>
+        ) : (
+          <span class="page-placeholder">&nbsp;</span>
+        )
+      }
+
+      <div class="pages-info">
+        {postDates.length > 0 && (
+          <a href={`${SITE_URL}date/${postDates[0]}`} rel="nofollow" class="date-link" title="依日期瀏覽" data-i18n-title="browseByDate">
+            {dayjs(String(postDates[0])).format('M/D')} <span data-i18n="browseByDate">依日期瀏覽</span>
+          </a>
+        )}
+      </div>
+      {
+        after && afterCursor ? (
+          <a href={`${SITE_URL}after/${afterCursor}`} rel="nofollow" title="更新文章" data-i18n-title="newerPosts" class="page">
+            <span data-i18n="newerPosts">更新文章</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        ) : (
+          <span class="page-placeholder">&nbsp;</span>
+        )
+      }
+    </div>
+  )}
 </Layout>
 
 <style>

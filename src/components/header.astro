@@ -24,11 +24,11 @@ const BLUESKY = getEnv(import.meta.env, Astro, 'BLUESKY')
 
 // In ANYCHANNEL mode, don't use proxy - direct CDN access works better
 const anyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL')
-const staticProxy = anyChannel ? '' : (getEnv(import.meta.env, Astro, 'STATIC_PROXY') ?? '/static/')
+const isAnyChannel = anyChannel === 'true'
+const staticProxy = isAnyChannel ? '' : (getEnv(import.meta.env, Astro, 'STATIC_PROXY') ?? '/static/')
 const hideDescription = getEnv(import.meta.env, Astro, 'HIDE_DESCRIPTION')
 const safeDescriptionHTML = channel?.descriptionHTML ? sanitizeDescription(channel.descriptionHTML) : ''
 const brand = '888 Telegram 頻道瀏覽器'
-const isAnyChannel = anyChannel === 'true'
 const homeUrl = isAnyChannel ? '/' : (getEnv(import.meta.env, Astro, 'READER_URL') || 'https://telegram.david888.com/')
 const channelTitle = channel?.title || (channel?.handle ? `@${channel.handle}` : brand)
 
@@ -53,8 +53,16 @@ if (postMatch) {
 } else if (pathname.endsWith('/tags')) {
   subPageTitle = '標籤'
 } else if (pathname.startsWith('/search/')) {
-  const query = decodeURIComponent(pathname.replace('/search/', ''))
+  const rawQuery = pathname.replace('/search/', '')
+  let query = rawQuery
+  try {
+    query = decodeURIComponent(rawQuery)
+  } catch {
+    query = rawQuery
+  }
   subPageTitle = query ? `搜尋：${query}` : '搜尋'
+} else if (channel?.seo?.title === '404') {
+  subPageTitle = '404'
 }
 ---
 
@@ -129,21 +137,23 @@ if (postMatch) {
     </div>
 
     <div class="header-right">
-      <button
-        type="button"
-        class="header-open-channel-btn"
-        id="quick-channel-trigger"
-        aria-haspopup="dialog"
-        aria-controls="quick-channel-dialog"
-        aria-label="開啟頻道"
-        data-i18n-aria-label="openChannelBtn"
-        title="輸入並開啟任意 Telegram 公開頻道 (快捷鍵 ⌘K / Ctrl+K)"
-        data-i18n-title="openChannelTitle"
-      >
-        <Zap size={14} class="open-channel-icon" aria-hidden="true" />
-        <span class="open-channel-text" data-i18n="openChannelBtn">開啟頻道</span>
-        <kbd class="open-channel-kbd" aria-hidden="true">⌘K</kbd>
-      </button>
+      {isAnyChannel && (
+        <button
+          type="button"
+          class="header-open-channel-btn"
+          id="quick-channel-trigger"
+          aria-haspopup="dialog"
+          aria-controls="quick-channel-dialog"
+          aria-label="開啟頻道"
+          data-i18n-aria-label="openChannelBtn"
+          title="輸入並開啟任意 Telegram 公開頻道 (快捷鍵 ⌘K / Ctrl+K)"
+          data-i18n-title="openChannelTitle"
+        >
+          <Zap size={14} class="open-channel-icon" aria-hidden="true" />
+          <span class="open-channel-text" data-i18n="openChannelBtn">開啟頻道</span>
+          <kbd class="open-channel-kbd" aria-hidden="true">⌘K</kbd>
+        </button>
+      )}
 
       <a href="/random" class="header-random-link" aria-label="隨機探索 Telegram 公開頻道" data-i18n-aria-label="randomRecommendTitle" title="隨機探索 Telegram 公開頻道" data-i18n-title="randomRecommendTitle">
         <Dices size={15} class="random-dice" aria-hidden="true" />
@@ -231,6 +241,7 @@ if (postMatch) {
 }
 
 <!-- Quick Channel Native Modal Dialog -->
+{isAnyChannel && (
 <dialog
   id="quick-channel-dialog"
   class="quick-channel-dialog"
@@ -285,6 +296,7 @@ if (postMatch) {
     </div>
   </div>
 </dialog>
+)}
 
 <script>
   import { normalizeTelegramTarget } from '../lib/telegram/normalize'
@@ -1131,9 +1143,13 @@ if (postMatch) {
     }
   }
 
-  @media screen and (max-width: 420px) {
+  @media screen and (max-width: 480px) {
+    .brand-title {
+      display: none;
+    }
+
     .channel-name {
-      max-width: 78px;
+      max-width: 96px;
     }
     .brand-badge-sm {
       min-width: 40px;

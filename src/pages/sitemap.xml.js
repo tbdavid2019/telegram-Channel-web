@@ -7,13 +7,16 @@ export async function GET(Astro) {
   const posts = channel.posts || []
 
   const pageSize = 20
-  let count = +posts[0]?.id
+  const latestId = Number.parseInt(posts[0]?.id, 10)
 
   const pages = []
-  pages.push(count)
-  while (count > pageSize) {
-    count -= pageSize
+  if (Number.isFinite(latestId) && latestId > 0) {
+    let count = latestId
     pages.push(count)
+    while (count > pageSize) {
+      count -= pageSize
+      pages.push(count)
+    }
   }
 
   const sitemaps = pages.map((page) => {
@@ -24,11 +27,11 @@ export async function GET(Astro) {
   })
 
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  ${sitemaps.join('')}
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemaps.join('')}
 </sitemapindex>`, {
     headers: {
-      'Content-Type': 'application/xml',
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
     },
   })
 }

@@ -236,13 +236,25 @@ export function injectSectionAnchors(content, sections) {
       continue
     }
 
+    const injectIdAndClass = (raw, tagRegex) => raw.replace(tagRegex, (full, tag, attrs) => {
+      let nextAttrs = /\bid\s*=/i.test(attrs) ? attrs : ` id="${sec.id}"${attrs}`
+      if (/\bclass\s*=/i.test(nextAttrs)) {
+        nextAttrs = nextAttrs.replace(/\bclass\s*=\s*(["'])(.*?)\1/i, (_m, q, cls) => (
+          cls.includes('article-heading-anchor') ? `class=${q}${cls}${q}` : `class=${q}${cls} article-heading-anchor${q}`
+        ))
+      } else {
+        nextAttrs = `${nextAttrs} class="article-heading-anchor"`
+      }
+      return `${tag}${nextAttrs}>`
+    })
+
     let replacement = sec.raw
     if (/^<h[2-4]/i.test(sec.raw)) {
-      replacement = sec.raw.replace(/^(<h[2-4])([^>]*>)/i, `$1 id="${sec.id}" class="article-heading-anchor"$2`)
+      replacement = injectIdAndClass(sec.raw, /^(<h[2-4])([^>]*)>/i)
     } else if (/^<(?:p|div)/i.test(sec.raw)) {
-      replacement = sec.raw.replace(/^(<(?:p|div))([^>]*>)/i, `$1 id="${sec.id}" class="article-heading-anchor"$2`)
+      replacement = injectIdAndClass(sec.raw, /^(<(?:p|div))([^>]*)>/i)
     } else if (/<(?:b|strong)/i.test(sec.raw)) {
-      replacement = sec.raw.replace(/(<(?:b|strong))([^>]*>)/i, `$1 id="${sec.id}" class="article-heading-anchor"$2`)
+      replacement = injectIdAndClass(sec.raw, /(<(?:b|strong))([^>]*)>/i)
     }
 
     if (replacement !== sec.raw && result.includes(sec.raw)) {

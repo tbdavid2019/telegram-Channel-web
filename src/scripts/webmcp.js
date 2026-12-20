@@ -9,6 +9,15 @@ import { normalizeTelegramTarget } from '../lib/telegram/normalize.js'
  * Technical Provider: david888.com
  */
 
+const RESERVED_ROUTES = new Set(['search', 'tags', 'date', 'posts', 'random', 'before', 'after', 'api', 'mcp', 'static', 'rules', 'sitemap'])
+
+function extractChannelHandle(pathname) {
+  const handleMatch = pathname.match(/^\/([a-zA-Z0-9_]+)\/?/)
+  if (!handleMatch) return ''
+  const candidate = handleMatch[1]
+  return RESERVED_ROUTES.has(candidate.toLowerCase()) ? '' : candidate
+}
+
 export const webMcpTools = [
   {
     name: 'navigate-channel',
@@ -136,8 +145,7 @@ export const webMcpTools = [
       const rssLink = document.querySelector('link[type="application/rss+xml"]')?.getAttribute('href') || ''
       const jsonFeedLink = document.querySelector('link[type="application/feed+json"]')?.getAttribute('href') || ''
       const pathname = window.location.pathname
-      const handleMatch = pathname.match(/^\/([a-zA-Z0-9_]+)\/?/)
-      const currentHandle = handleMatch ? handleMatch[1] : ''
+      const currentHandle = extractChannelHandle(pathname)
 
       return {
         ok: true,
@@ -170,11 +178,11 @@ export const webMcpTools = [
         return { ok: false, error: 'Invalid date format, expected YYYY-MM-DD' }
       }
       const pathname = window.location.pathname
-      const handleMatch = pathname.match(/^\/([a-zA-Z0-9_]+)\/?/)
-      if (!handleMatch) {
+      const currentHandle = extractChannelHandle(pathname)
+      if (!currentHandle) {
         return { ok: false, error: 'Not currently viewing a channel page' }
       }
-      const targetUrl = `/${handleMatch[1]}/date/${date}`
+      const targetUrl = `/${currentHandle}/date/${date}`
       window.location.assign(targetUrl)
       return { ok: true, navigatingTo: targetUrl }
     }

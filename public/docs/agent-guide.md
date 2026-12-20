@@ -15,6 +15,7 @@ This website implements the Chrome and W3C [WebMCP specification](https://develo
 - `switch-language`: Switch interface language between `zh-Hant` and `en`.
 - `get-current-channel-info`: Extract structured metadata, RSS, and JSON Feed endpoints.
 - `filter-by-date`: Filter posts by specific date (`YYYY-MM-DD`).
+- `add-channel-recommendation`: Register a public Telegram channel into the random discovery recommendation pool.
 
 ## Canonical routes
 

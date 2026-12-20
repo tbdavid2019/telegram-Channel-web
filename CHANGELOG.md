@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-21
+
+### Fixed
+
+- **Impeccable UI／視覺與無障礙檢查修復**：
+  - 消除 `impeccable detect` 偵測到的 `side-tab` 警示：將 `src/assets/style.css` 的 `.toc-link.is-active` 與 `.mobile-toc-item.is-active` 單側 `border-left` 改為完整圓角 pill 淡框與背景強調。
+  - 修正 `src/components/list.astro` 在無貼文時（如首頁）仍渲染空白 `.items` 與孤立 `.pages-container` 分隔線的問題，並移除未使用的 `today`/`yesterday` 變數。
+  - 改善 `src/components/popular-channels.astro` 黃金席位版型（將徽章移至 handle 列，避免長頻道標題遭截斷），並統一去除 `READER_URL` 尾端斜線。
+  - 改善行動版視覺：修正首頁 `390px` 標題 `text-wrap: balance` 斷字問題（`src/pages/index.astro`），並於 `<= 480px` 隱藏溢出省略的 Header `.brand-title`（`src/components/header.astro`）。
+  - 修正 `src/components/item.astro` 與 `src/components/toc-sidebar.astro` 未設定 `LOCALE` 時 dayjs 預設為英文（導致中文介面出現 `2 days ago`）與 `post.content?.length` 空值防禦。
+  - 修正 `src/components/random-recommendation.astro` 初始無描述時重抽無法顯示描述，並加上 `astro:page-load` 與 `dataset.bound` 防重複綁定。
+  - 修正 `src/lib/telegram/toc.js` 注入 `article-heading-anchor` 時可能產生重複 `class` 屬性的問題，並移除 `toc-sidebar.astro` 未使用常數。
+- **EGM 安全、穩定性與路由錯誤修復**：
+  - 修正 `ANYCHANNEL="false"` 字串被誤判為 truthy 而關閉 `STATIC_PROXY` 的漏洞（`src/lib/telegram/index.js`、`src/components/header.astro`）。
+  - 修補 `src/pages/static/[...url].js` 轉址 SSRF 繞過（改用 `redirect: 'manual'` 最多追蹤 3 層並逐層驗證白名單與私有/IPv6-mapped 位址）並隱藏原始 `error.message`。
+  - 強化 Turnstile 驗證（`src/pages/api/turnstile-verify.js`、`src/lib/turnstile.js`、`src/scripts/turnstile-forms.js`）：改用精確網域比對取代 `.includes('david888.com')`、要求非空 `verifiedHostname`、複用 `getClientIp()`、修正 `formData` 缺漏 `action`、跳脫挑戰頁 HTML 變數、切換 form action 時重建 widget 並防止並行送出覆蓋 `pendingResolver`。
+  - 加固 `src/lib/telegram/index.js` 解析器：`style?.match`、`new URL(href, 'https://t.me')` try/catch、`t.me` 規則回傳 `match`（修正 HTML 內插入 `"false"`）、空 `src` 不輸出 `/static/undefined`、檢查 `prism.languages[language]`、移除 `<video alt>` 無效屬性，以及單篇不存在時不快取 10 分鐘無效結果。
+  - 修正 `src/pages/posts/[id].astro` 缺少空值保護與錯誤覆寫 `<Header>` slot 問題；`src/pages/[channel]/posts/[id].astro` 補上 `type: 'post'` 並於文章不存在時回傳 404。
+  - 修正 `src/pages/sitemap.xml.js` 空貼文輸出 `NaN.xml` 與 `src/pages/sitemap/[cursor].xml.js` 缺少 `isValidNumericId()`、XML 跳脫及日期有效性檢查。
+  - 修正 `src/middleware.js` 標籤 `RSS_URL` 未 `encodeURIComponent` 及對 404/503/POST 誤加公開快取；`src/pages/random.js` 加上 `Cache-Control: no-store` 與空池保護。
+  - 修正 `src/pages/rss.xml.js`、`src/pages/[channel]/rss.xml.js`、`src/pages/rss.json.js`、`src/pages/[channel]/rss.json.js`：`RSS_BEAUTIFY="false"` 判斷、補齊 `charset=utf-8` / `application/feed+json`、RSS `description` 回填、JSON Feed 1.1 `id`/`feed_url`/`summary` 與日期防呆。
+  - 修正 `src/pages/date/[date].astro` 與 `src/pages/[channel]/date/[date].astro` 移除無效的 `getPostIdsByDate` 查詢，並修正 `[channel]/date/[date].astro` 返回頻道連結的 `data-i18n` 鍵值。
+  - 修正 `src/pages/tags.astro` 缺少 `.filter(Boolean)` 與標籤連結格式不一致；`src/pages/search/[q].astro` 與 `src/components/header.astro` 加上 `decodeURIComponent` try/catch。
+  - 修正 `src/layouts/base.astro`：404 頁面 `<title>`、單篇 `og:type="article"`、移除重複 favicon 與未使用變數、新增 `application/feed+json` discovery `<link>`、單頻道模式隱藏無效 `⌘K` 按鈕，並同步更新 `src/env.d.ts`。
+  - 修正 `src/scripts/webmcp.js` 排除保留路由誤判為頻道 handle；`src/pages/mcp.js` 更新 `serverInfo.name` 為 `telegram-channel-web` 並對未知方法回傳 JSON-RPC `-32601`。
+
+### Changed
+
+- **補齊 `package.json` 測試腳本**：新增 `"test": "node --test test/*.test.js"`。
+- **Cloudflare Workers / `@astrojs/cloudflare` v15 相容性強化**：
+  - `src/lib/env.js` 支援讀取 `globalThis.__cloudflareEnv` 與 `Astro.locals.cfContext.env`（並保留 `Astro.locals.runtime.env` 相容性）。
+  - `src/lib/recommendations/index.js` 移除頂層 `fs`/`path`/`url` 匯入，改以靜態 JSON import 載入 seed 清單，並於 Node 環境下延遲載入 `node:fs`/`node:path`/`node:url`（Edge 環境自動退回記憶體快取）。
+- **新增 ESLint flat config (`eslint.config.mjs`)**：補齊支援 ESLint 10 與 `eslint-plugin-astro` 的最小可用規則設定，讓 `pnpm lint` 可正常執行語法與常見錯誤檢查。
+- **分析腳本改為環境變數控制 (`src/layouts/base.astro`, `.env.example`, `README.md`)**：移除硬編碼的 `888ga.joinit.tw` script 與 siteId，改由 `ANALYTICS_SCRIPT_URL`（限 `https://`）與 `ANALYTICS_SITE_ID` 控制。
+- **移除未使用依賴 (`package.json`, `pnpm-lock.yaml`)**：移除未被 `src/` 引用的 `@lucide/astro` 與 `astro-seo`。
+- **Turnstile Cookie 改為嚴格 `HttpOnly` 搭配狀態查詢端點 (`src/pages/api/turnstile-verify.js`, `src/scripts/turnstile-forms.js`)**：`Set-Cookie` 補上 `HttpOnly`，並新增 `GET /api/turnstile-verify` 供前端跨分頁驗證通行狀態（不再讀取 `document.cookie`）。
+- **日期頁支援查詢 DB 歷史索引貼文 (`src/lib/telegram/date-posts.js`, `src/pages/date/[date].astro`, `src/pages/[channel]/date/[date].astro`)**：當最新時間線無該日期貼文時，查詢 `getPostIdsByDate` 並分批從快取／Telegram 單篇抓取補齊內容（機器人限 5 筆、一般訪客限 20 筆，失敗時退回 DB 標題卡片）。
+- **文件與設定飄移對齊（EGM Drift Sync）**：
+  - `.env.example` 將 `NO_INDEX`/`NO_FOLLOW` 對齊程式實際讀取的 `NOINDEX`/`NOFOLLOW`。
+  - `README.md` 移除過時的 Clef-Flash CPU 備援節點敘述，並對齊實際載入的自託管字型（`Outfit`、`JetBrains Mono` 與系統中文黑體 fallback）與 `NOINDEX`/`NOFOLLOW`。
+  - `public/llms.txt` 與 `public/docs/agent-guide.md` 補齊第 8 個 WebMCP 工具 `add-channel-recommendation`。
+
 ## 2026-12-14
 
 ### Changed

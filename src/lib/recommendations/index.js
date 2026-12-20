@@ -1,26 +1,44 @@
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import bundledSeed from '../../data/recommended-channels.json' with { type: 'json' }
 import { getVisitedChannels, recordChannelVisit } from '../db/index.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
+// In-memory cache fallback for Edge/Cloudflare Workers runtimes without local filesystem
+let memoryCache = null
+let nodeHelpersPromise = null
 
-const bundledSeedPath = path.join(__dirname, '../../data/recommended-channels.json')
-
-export function getBundledSeed() {
-  try {
-    if (fs.existsSync(bundledSeedPath)) {
-      return JSON.parse(fs.readFileSync(bundledSeedPath, 'utf-8'))
-    }
-  } catch (err) {
-    console.warn('Could not read bundled seed:', err.message)
+/**
+ * Lazily load Node filesystem helpers so Cloudflare Workers / Edge bundles
+ * never pull top-level `fs`, `path`, or `url` imports into the module graph.
+ */
+async function getNodeFsHelpers() {
+  if (typeof process === 'undefined' || !process.versions?.node) {
+    return null
   }
-  return []
+  if (!nodeHelpersPromise) {
+    nodeHelpersPromise = (async () => {
+      try {
+        const [fsMod, pathMod, urlMod] = await Promise.all([
+          import('node:fs'),
+          import('node:path'),
+          import('node:url'),
+        ])
+        const fs = fsMod.default || fsMod
+        const path = pathMod.default || pathMod
+        const { fileURLToPath } = urlMod
+        const filename = fileURLToPath(import.meta.url)
+        const dirname = path.dirname(filename)
+        const cachePath = process.env.RECOMMENDATIONS_PATH || path.join(dirname, '../../../data/recommendations-cache.json')
+        return { fs, path, cachePath }
+      } catch {
+        return null
+      }
+    })()
+  }
+  return nodeHelpersPromise
 }
 
-// Persistent cache path (in /app/data volume when deployed in Docker)
-const cachePath = process.env.RECOMMENDATIONS_PATH || path.join(__dirname, '../../../data/recommendations-cache.json')
+export function getBundledSeed() {
+  return Array.isArray(bundledSeed) ? bundledSeed.map(item => ({ ...item })) : []
+}
 
 // Cache TTL: 24 hours
 const CACHE_TTL_MS = 1000 * 60 * 60 * 24
@@ -113,9 +131,13 @@ export function parseTgNavMarkdown(md) {
 }
 
 /**
- * Atomic write helper to ensure data integrity
+ * Atomic write helper (falls back to in-memory cache when fs is unavailable).
  */
-function writeCacheFile(data) {
+async function writeCacheFile(data) {
+  memoryCache = data
+  const helpers = await getNodeFsHelpers()
+  if (!helpers) return
+  const { fs, path, cachePath } = helpers
   try {
     const dataDir = path.dirname(cachePath)
     if (!fs.existsSync(dataDir)) {
@@ -130,21 +152,26 @@ function writeCacheFile(data) {
 }
 
 /**
- * Read the local persistent cache file
+ * Read the local persistent cache file (or in-memory cache on Edge runtimes).
  */
-function readCacheFile() {
-  try {
-    if (fs.existsSync(cachePath)) {
-      const content = fs.readFileSync(cachePath, 'utf-8')
-      const parsed = JSON.parse(content)
-      if (Array.isArray(parsed.channels) && parsed.channels.length > 0) {
-        return parsed
+async function readCacheFile() {
+  const helpers = await getNodeFsHelpers()
+  if (helpers) {
+    const { fs, cachePath } = helpers
+    try {
+      if (fs.existsSync(cachePath)) {
+        const content = fs.readFileSync(cachePath, 'utf-8')
+        const parsed = JSON.parse(content)
+        if (Array.isArray(parsed.channels) && parsed.channels.length > 0) {
+          memoryCache = parsed
+          return parsed
+        }
       }
+    } catch (error) {
+      console.warn('Could not read recommendations cache, falling back:', error.message)
     }
-  } catch (error) {
-    console.warn('Could not read recommendations cache, falling back:', error.message)
   }
-  return null
+  return memoryCache
 }
 
 let isSyncing = false
@@ -158,7 +185,7 @@ export async function syncRecommendations() {
   isSyncing = true
 
   try {
-    const existingCache = readCacheFile()
+    const existingCache = await readCacheFile()
     const existingChannels = existingCache?.channels || []
     const seedChannels = getBundledSeed()
     const channelMap = new Map()
@@ -236,7 +263,7 @@ export async function syncRecommendations() {
     }
 
     const mergedChannels = Array.from(channelMap.values())
-    writeCacheFile({
+    await writeCacheFile({
       updatedAt: Date.now(),
       sources: sourceStatus,
       channels: mergedChannels,
@@ -256,7 +283,7 @@ export async function syncRecommendations() {
  * 3. User-entered and visited channels from history (動態納入使用者自行輸入與瀏覽過的頻道)
  */
 export async function getRecommendedChannels() {
-  const cached = readCacheFile()
+  const cached = await readCacheFile()
   const now = Date.now()
 
   // Background refresh if expired or no cache
@@ -315,7 +342,7 @@ export async function getRecommendedChannels() {
 /**
  * Dynamically register a user-entered channel into the recommendation pool.
  */
-export async function addUserChannelToPool({ handle, title = '', description = '', category = '用戶探索' } = {}) {
+export async function addUserChannelToPool({ handle, title = '', description = '' } = {}) {
   if (!handle) return false
   const cleanHandle = String(handle).replace(/^@/, '').trim().toLowerCase()
   if (!/^[a-zA-Z0-9_]{3,64}$/.test(cleanHandle)) return false

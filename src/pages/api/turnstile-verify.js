@@ -2,11 +2,35 @@ import {
   getTurnstileConfig,
   verifyTurnstileToken,
   createClearanceCookie,
+  validateClearanceCookie,
   TURNSTILE_COOKIE_NAME,
   TURNSTILE_COOKIE_MAX_AGE,
 } from '../../lib/turnstile.js'
+import { getClientIp } from '../../lib/request-guard.js'
 
 const allowedActions = new Set(['site_access', 'channel_search', 'article_search'])
+
+export async function GET(context) {
+  const { request } = context
+  const { secretKey, enabled } = getTurnstileConfig(import.meta.env, context)
+  if (!enabled || !secretKey) {
+    return Response.json(
+      { cleared: true, bypassed: true },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+
+  const cookieHeader = request.headers.get('cookie') || ''
+  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${TURNSTILE_COOKIE_NAME}=([^;]+)`))
+  const cookieValue = match ? decodeURIComponent(match[1]) : null
+  const userAgent = request.headers.get('user-agent') || ''
+  const cleared = cookieValue ? await validateClearanceCookie(cookieValue, secretKey, userAgent) : false
+
+  return Response.json(
+    { cleared },
+    { headers: { 'Cache-Control': 'no-store' } },
+  )
+}
 
 function getRequestHostname(request) {
   const origin = request.headers.get('origin')
@@ -44,6 +68,7 @@ export async function POST(context) {
       const formData = await request.formData()
       body = {
         token: formData.get('cf-turnstile-response') || formData.get('token'),
+        action: formData.get('action') || undefined,
       }
     }
   } catch {
@@ -59,13 +84,9 @@ export async function POST(context) {
     return Response.json({ success: false, error: 'invalid-action' }, { status: 400 })
   }
 
-  // Determine client IP
-  const clientIp =
-    request.headers.get('cf-connecting-ip') ||
-    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-    request.headers.get('x-real-ip') ||
-    context.clientAddress ||
-    ''
+  // Determine client IP using shared request guard helper
+  const rawIp = getClientIp(request, context)
+  const clientIp = rawIp === 'unknown' ? '' : rawIp
 
   const userAgent = request.headers.get('user-agent') || ''
 
@@ -86,15 +107,18 @@ export async function POST(context) {
   const verifiedHostname = String(result.data?.hostname || '').toLowerCase()
   const requestHost = getRequestHostname(request)
 
-  // Resilient hostname matching: allow exact match, apex domain, subdomain, or local development
+  // Resilient hostname matching: allow exact match, apex/subdomain match, or local development
+  const isTrustedDavidDomain =
+    requestHost === 'david888.com' || requestHost.endsWith('.david888.com')
   const hostnameMatches =
-    !verifiedHostname ||
-    verifiedHostname === requestHost ||
-    requestHost.endsWith(`.${verifiedHostname}`) ||
-    verifiedHostname.endsWith(`.${requestHost}`) ||
-    requestHost === 'localhost' ||
-    requestHost === '127.0.0.1' ||
-    requestHost.includes('david888.com')
+    Boolean(verifiedHostname) && (
+      verifiedHostname === requestHost ||
+      requestHost.endsWith(`.${verifiedHostname}`) ||
+      verifiedHostname.endsWith(`.${requestHost}`) ||
+      requestHost === 'localhost' ||
+      requestHost === '127.0.0.1' ||
+      (isTrustedDavidDomain && (verifiedHostname === 'david888.com' || verifiedHostname.endsWith('.david888.com')))
+    )
 
   // Action matching (allow undefined action from certain mobile challenge modes)
   const actionMatches = !verifiedAction || verifiedAction === action
@@ -112,6 +136,7 @@ export async function POST(context) {
     `${TURNSTILE_COOKIE_NAME}=${cookieValue}`,
     'Path=/',
     `Max-Age=${TURNSTILE_COOKIE_MAX_AGE}`,
+    'HttpOnly',
     'SameSite=Lax',
     ...(isSecure ? ['Secure'] : []),
   ].join('; ')

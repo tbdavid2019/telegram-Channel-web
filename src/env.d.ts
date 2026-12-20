@@ -5,5 +5,9 @@ declare namespace App {
     SITE_URL: string
     RSS_URL: string
     RSS_PREFIX: string
+    clientIp?: string
+    isBot?: boolean
+    TURNSTILE_SITE_KEY?: string
+    TURNSTILE_ENABLED?: boolean
   }
 }

@@ -31,7 +31,7 @@ export async function GET() {
       id: 1,
       result: {
         serverInfo: {
-          name: 'tg-channel-web',
+          name: 'telegram-channel-web',
           version: '1.0.0',
           provider: 'david888.com',
           spec: 'https://modelcontextprotocol.io',
@@ -76,7 +76,7 @@ export async function POST(context) {
             tools: {},
           },
           serverInfo: {
-            name: 'tg-channel-web',
+            name: 'telegram-channel-web',
             version: '1.0.0',
             provider: 'david888.com',
           },
@@ -114,12 +114,11 @@ export async function POST(context) {
     JSON.stringify({
       jsonrpc: '2.0',
       id: reqId,
-      result: {
-        status: 'ok',
-        server: 'david888.com tg-channel MCP',
-        tools,
+      error: {
+        code: -32601,
+        message: `Method not found: ${method || '(empty)'}`,
       },
     }),
-    { status: 200, headers: corsHeaders }
+    { status: 404, headers: corsHeaders }
   )
 }

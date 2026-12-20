@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { webMcpTools, initWebMcp } from '../src/scripts/webmcp.js'
+import { webMcpTools } from '../src/scripts/webmcp.js'
 
 test('webMcpTools exposes the required tools with valid schemas', () => {
   assert.ok(Array.isArray(webMcpTools))

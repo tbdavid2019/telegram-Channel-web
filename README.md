@@ -12,11 +12,11 @@
 - 支援單一頻道與任意公開頻道瀏覽模式。
 - 內建響應式時間軸、按日期分組的文章清單與日曆導覽。
 - **2md.aiurl.tw 風格左側目錄側邊欄 (TOC)**：支援 ScrollSpy 即時閱讀定位、單篇文章章節解析、行動版抽屜式導覽與平滑捲動跳轉。
-- **Clef-Flash SystemOne AI 雙決策模型推廣廣告過濾**：整合自建 GPU 主節點與 CPU 備援節點，30 秒逾時保護、Fail-Open 永不阻塞與瀏覽即記憶持久化機制。
+- **Clef-Flash SystemOne AI 推廣廣告過濾**：整合主推論端點（`CLEF_PRIMARY_URL`），30 秒逾時保護、Fail-Open 永不阻塞與瀏覽即記憶持久化機制。
 - 首頁提供近七天熱門公開頻道 Top 10，並支援繁體中文／English 介面切換。
 - 提供完整 Open Graph、Twitter Card、JSON-LD、PWA manifest、8 品牌 favicon 與 `/llms.txt`。
 - 支援 `HEADER_INJECT`、`FOOTER_INJECT`、`SIDEBAR_INJECT` 等自訂嵌入內容。
-- 中文閱讀預設使用 justfont `jf open 粉圓`，並以較大的字級與行高優先；英文、數字、username、URL 與程式碼使用 JetBrains Mono。
+- 英文品牌字型使用自託管 `Outfit`，英文、數字、username、URL 與程式碼使用自託管 `JetBrains Mono`；中文閱讀使用系統清晰黑體 fallback，並以較大的字級與行高優先。
 
 ## 快速開始
 
@@ -67,11 +67,14 @@ docker run -d \
 | `RSS_BEAUTIFY`                                         | 設定非空值時，RSS XML 使用內建 XSLT 顯示。                  | `true`                     |
 | `COMMENTS`                                             | 設定非空值時，在單篇文章頁顯示 Telegram discussion widget。 | `true`                     |
 | `GA_MEASUREMENT_ID`                                    | Google Analytics 4 measurement ID。                         | `G-XXXXXXXXXX`             |
+| `ANALYTICS_SCRIPT_URL`                                 | 自訂分析腳本 HTTPS URL（例如 InsightFlare / 888GA）。留空則不載入。 | `https://analytics.example.com/script.js` |
+| `ANALYTICS_SITE_ID`                                    | 搭配 `ANALYTICS_SCRIPT_URL` 附加的 `siteId` 參數。         | `your_site_id_here`        |
 | `TURNSTILE_SITE_KEY`                                   | Cloudflare Turnstile 前端 Site Key（預設已有預設值）。       | `0x4AAAAAAEvqf7unH6MrhIv2` |
 | `TURNSTILE_SECRET`                                     | Cloudflare Turnstile 後端 Secret Key（設定後啟用人機防護）。 | `0x4AAAAAA...`             |
 | `TURNSTILE_ENABLED`                                    | 是否啟用 Turnstile 防爬蟲人機驗證（預設 `true`）。          | `true`                     |
 | `AD_DETECTION_DISABLED`                                | 設為 `true` 時停用 Clef-Flash AI 廣告過濾。                 | `false`                    |
 | `CLEF_PRIMARY_URL`                                     | Clef-Flash SystemOne 推論端點。                             | `https://clef.create360.ai/v1/systemone` |
+| `NOINDEX` / `NOFOLLOW`                                 | 控制全站 `<meta name="robots">` 的 `noindex` / `nofollow`（`true`/`false`）。 | `false` |
 | `DB_DRIVER`                                            | 資料庫後端驅動：`sqlite`（預設）、`postgres`、`memory`、`none`。設定 `DATABASE_URL` 時會自動啟用 `postgres`。 | `sqlite` |
 | `DB_PATH`                                              | SQLite 資料庫檔案路徑（相容舊版 `posts.json` 設定並自動對應 `.sqlite`；僅在未設定 `DB_DRIVER` 時，設為 `:memory:` 會自動切換為純 JS `memory` 驅動，若設 `DB_DRIVER=sqlite` 則開啟 `node:sqlite` 記憶體庫）。 | `/app/data/posts.sqlite` |
 | `DATABASE_URL`                                         | PostgreSQL 連線字串（設定後未指定 `DB_DRIVER` 時自動切換為 `postgres`）。 | `postgres://user:pass@host:5432/tg` |
@@ -135,12 +138,12 @@ Agent 與 crawler 可參考 [`public/docs/agent-guide.md`](public/docs/agent-gui
 
 ## 字體與介面
 
-- `public/fonts/GenJyuuGothic-Medium.woff2`：中文字型。
-- `public/fonts/JetBrainsMono-Medium.woff2`：英文、數字與資料表字型。
-- `public/fonts/jf-openhuninn-2.1.ttf`：justfont `jf open 粉圓` 中文字型，依 SIL Open Font License 1.1 提供。
-- `public/fonts/OFL-1.1.txt`：`jf open 粉圓` 授權文字。
+- `public/fonts/Outfit-Latin.woff2`：自託管品牌標題字型（`Outfit`）。
+- `public/fonts/JetBrainsMono-Medium.woff2`：自託管英文、數字、handle 與程式碼字型（`JetBrains Mono`）。
+- 中文介面與正文使用系統清晰黑體（`system-ui` / `PingFang TC` / `Microsoft JhengHei` / `Noto Sans TC`）。
+- 目錄內亦保留 `GenJyuuGothic-Medium.woff2`、`jf-openhuninn-2.1.ttf` 與 `OFL-1.1.txt`（SIL Open Font License 1.1）。
 
-CSS 以 Unicode range 自動分配字型。資料／程式區塊在寬螢幕會使用完整內容欄寬；只有內容實際超出窄螢幕時才顯示水平捲動。
+資料／程式區塊在寬螢幕會使用完整內容欄寬；只有內容實際超出窄螢幕時才顯示水平捲動。
 
 ## 專案結構
 

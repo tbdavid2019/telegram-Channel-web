@@ -2,7 +2,7 @@
 import '../assets/normalize.css'
 import '../assets/style.css'
 import '../assets/global.css'
-import { getEnv, ASSET_VERSION, assetUrl } from '../lib/env'
+import { getEnv, assetUrl } from '../lib/env'
 import { uiTranslations } from '../lib/i18n'
 import PopularChannels from '../components/popular-channels.astro'
 import RandomRecommendation from '../components/random-recommendation.astro'
@@ -15,6 +15,21 @@ const turnstileSiteKey = Astro.locals.TURNSTILE_SITE_KEY
 
 const locale = getEnv(import.meta.env, Astro, 'LOCALE')
 const GA_MEASUREMENT_ID = getEnv(import.meta.env, Astro, 'GA_MEASUREMENT_ID')
+const rawAnalyticsScriptUrl = String(getEnv(import.meta.env, Astro, 'ANALYTICS_SCRIPT_URL') || '').trim()
+const analyticsSiteId = String(getEnv(import.meta.env, Astro, 'ANALYTICS_SITE_ID') || '').trim()
+const analyticsSrc = (() => {
+  if (!rawAnalyticsScriptUrl) return ''
+  try {
+    const parsed = new URL(rawAnalyticsScriptUrl)
+    if (parsed.protocol !== 'https:') return ''
+    if (analyticsSiteId && !parsed.searchParams.has('siteId')) {
+      parsed.searchParams.set('siteId', analyticsSiteId)
+    }
+    return parsed.toString()
+  } catch {
+    return ''
+  }
+})()
 
 const seo = channel?.seo
 const brand = '888 Telegram 頻道瀏覽器'
@@ -30,9 +45,11 @@ const twitter = getEnv(import.meta.env, Astro, 'TWITTER')
 const twitterHandle = String(twitter || 'oobwei').replace(/^@/, '')
 const pageTitle = channel?.isReaderHome
   ? `${brand}｜公開頻道與文章閱讀`
-  : seo?.title && seo.title === 'Tags'
-    ? `${seo.title}｜${brand}`
-    : `${channel?.title || brand}｜Telegram 公開頻道閱讀器`
+  : seo?.title && seo.title === '404'
+    ? `找不到頁面｜${brand}`
+    : seo?.title && seo.title === 'Tags'
+      ? `${seo.title}｜${brand}`
+      : `${channel?.title || brand}｜Telegram 公開頻道閱讀器`
 const genericDescription = '888 Telegram 頻道瀏覽器：輸入公開頻道的 @username、裸 username 或 t.me 連結，閱讀文章、圖片與日期分組內容；私人、邀請連結與沒有公開預覽的內容會顯示支援狀態。'
 const channelDescription = String(seo?.text ?? channel?.description ?? '').replace(/\s+/g, ' ').trim()
 const description = channel?.isReaderHome || !channelDescription
@@ -88,14 +105,9 @@ const searchAction = '/search/input'
 
 const TAGS = getEnv(import.meta.env, Astro, 'TAGS')
 const tags = TAGS ? TAGS.split(',').filter(Boolean) : []
-
-const navs = (getEnv(import.meta.env, Astro, 'NAVS') || '')
-  .split(';')
-  .filter(Boolean)
-  .map((link) => {
-    const [title, href] = link.split(',')
-    return { title, href }
-  })
+const isAnyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL') === 'true'
+const jsonFeedUrl = RSS_URL ? String(RSS_URL).replace(/rss\.xml(?=\?|$)/, 'rss.json') : ''
+const ogType = seo?.id ? 'article' : 'website'
 ---
 
 <!doctype html>
@@ -114,11 +126,11 @@ const navs = (getEnv(import.meta.env, Astro, 'NAVS') || '')
     <script is:inline>document.documentElement.classList.add('has-js')</script>
     <link rel="icon" type="image/svg+xml" href={assetUrl('/favicon.svg')} />
     <link rel="icon" type="image/png" sizes="32x32" href={assetUrl('/favicon-32x32.png')} />
-    <link rel="shortcut icon" href={assetUrl('/favicon.ico')} />
     <link rel="icon" type="image/x-icon" href={assetUrl('/favicon.ico')} />
     <link rel="apple-touch-icon" sizes="180x180" href={assetUrl('/apple-touch-icon.png')} />
     <link rel="manifest" href={assetUrl('/site.webmanifest')} />
-    <link rel="alternate" type="application/rss+xml" title={`${RSS_PREFIX}${channel?.title}`} href={RSS_URL} />
+    <link rel="alternate" type="application/rss+xml" title={`${RSS_PREFIX}${channel?.title || brand}`} href={RSS_URL} />
+    {jsonFeedUrl && <link rel="alternate" type="application/feed+json" title={`${RSS_PREFIX}${channel?.title || brand} (JSON)`} href={jsonFeedUrl} />}
     <link rel="describedby" type="text/plain" href="/llms.txt" />
     <meta name="technical-provider" content="david888.com" />
     <meta name="webmcp" content="enabled" />
@@ -129,7 +141,7 @@ const navs = (getEnv(import.meta.env, Astro, 'NAVS') || '')
     </style>
     <title>{pageTitle}</title>
     <meta property="og:title" content={pageTitle} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={brand} />
     <meta property="og:description" content={description} />
@@ -149,7 +161,7 @@ const navs = (getEnv(import.meta.env, Astro, 'NAVS') || '')
     <meta name="twitter:image:alt" content={`${brand} 公開頻道閱讀器品牌圖`} />
     <script type="application/ld+json" is:inline set:html={structuredData}></script>
     {breadcrumbStructuredData && <script type="application/ld+json" is:inline set:html={breadcrumbStructuredData}></script>}
-    <script is:inline defer src="https://888ga.joinit.tw/script.js?siteId=ed31fb21-976a-4d37-9c7c-35fac00ecb49"></script>
+    {analyticsSrc && <script is:inline defer src={analyticsSrc}></script>}
     {
       GA_MEASUREMENT_ID && (
         <>
@@ -288,14 +300,16 @@ const navs = (getEnv(import.meta.env, Astro, 'NAVS') || '')
                 <a href={`${SITE_URL}tags`} class={`footer-nav-link ${Astro.url.pathname === '/tags' ? 'current' : ''}`} data-i18n="tags">標籤分類索引</a>
               </li>
             )}
-            <li>
-              <button type="button" class="footer-action-link" id="footer-quick-channel-btn">
-                <span class="footer-zap-link">
-                  <Zap size={13} style="display: inline-block; vertical-align: middle; margin-right: 4px;" />
-                  <span data-i18n="quickChannelNav">快速開啟頻道 (⌘K)</span>
-                </span>
-              </button>
-            </li>
+            {isAnyChannel && (
+              <li>
+                <button type="button" class="footer-action-link" id="footer-quick-channel-btn">
+                  <span class="footer-zap-link">
+                    <Zap size={13} style="display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                    <span data-i18n="quickChannelNav">快速開啟頻道 (⌘K)</span>
+                  </span>
+                </button>
+              </li>
+            )}
           </ul>
         </div>
 

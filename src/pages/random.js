@@ -2,7 +2,7 @@ import { getRandomChannel, getRecommendedChannels, addUserChannelToPool } from '
 import { getEnv } from '../lib/env'
 
 export async function GET(Astro) {
-  const { redirect, url, request } = Astro
+  const { url, request } = Astro
   const isJson =
     url.searchParams.get('format') === 'json' ||
     url.searchParams.get('json') === '1' ||
@@ -19,11 +19,27 @@ export async function GET(Astro) {
   const exclude = url.searchParams.get('exclude') || ''
   const randomChannel = await getRandomChannel(exclude)
 
+  if (!randomChannel?.handle) {
+    return new Response(JSON.stringify({ ok: false, error: 'No channels available' }), {
+      status: 503,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    })
+  }
+
   if (isJson) {
-    return Response.json({
+    return new Response(JSON.stringify({
       ok: true,
       channel: randomChannel,
       totalPoolCount: (await getRecommendedChannels()).length,
+    }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
     })
   }
 
@@ -34,5 +50,11 @@ export async function GET(Astro) {
     ? `/${randomChannel.handle}/`
     : `${readerBase.replace(/\/+$/, '')}/${randomChannel.handle}/`
 
-  return redirect(targetUrl, 302)
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: targetUrl,
+      'Cache-Control': 'no-store',
+    },
+  })
 }

@@ -7,10 +7,10 @@ import { sanitizeContent } from '../lib/telegram/sanitize'
 import { extractArticleSections, injectSectionAnchors, extractPostExcerpt } from '../lib/telegram/toc'
 import { ShieldAlert, ShieldCheck, ChevronDown } from 'lucide-astro'
 
-const locale = getEnv(import.meta.env, Astro, 'LOCALE')
+const locale = getEnv(import.meta.env, Astro, 'LOCALE') || 'zh-tw'
 const timezone = getEnv(import.meta.env, Astro, 'TIMEZONE')
 
-locale && dayjs.locale(locale)
+dayjs.locale(locale)
 
 const rawSiteUrl = Astro.locals.SITE_URL || '/'
 const SITE_URL = rawSiteUrl.replace(/^https?:\/\/[^/]+/i, '') || '/'
@@ -78,7 +78,7 @@ const adExcerpt = post.isAd ? extractPostExcerpt(post, 42) : ''
       {finalContent.length > 0 && <div class="text-box content" set:html={finalContent} />}
       {
         post.tags && post.tags.length > 0 && (
-          <div class="tag-box" style={post.content.length === 0 ? 'padding-top: 30px;' : ''}>
+          <div class="tag-box" style={!post.content?.length ? 'padding-top: 30px;' : ''}>
             <div class="tag-icon" />
             {post.tags.map((tag) => (
               <a href={`/search/result?q=${encodeURIComponent(tag)}`} title={tag} class="tag">
@@ -94,7 +94,7 @@ const adExcerpt = post.isAd ? extractPostExcerpt(post, 42) : ''
       {finalContent.length > 0 && <div class={`text-box content`} id={isItem ? 'post-content' : undefined} set:html={finalContent} />}
       {
         post.tags && post.tags.length > 0 && (
-          <div class="tag-box" id={isItem ? 'post-tags' : undefined} style={post.content.length === 0 ? 'padding-top: 30px;' : ''}>
+          <div class="tag-box" id={isItem ? 'post-tags' : undefined} style={!post.content?.length ? 'padding-top: 30px;' : ''}>
             <div class="tag-icon" />
             {post.tags.map((tag) => (
               <a href={`/search/result?q=${encodeURIComponent(tag)}`} title={tag} class="tag">

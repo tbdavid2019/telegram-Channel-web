@@ -55,6 +55,12 @@
      - `date` (string, required): 日期格式為 `YYYY-MM-DD`（例如 `2026-09-08`）。
    - **回傳**：`{ ok: true, navigatingTo: string }`
 
+8. **`add-channel-recommendation`**
+   - **描述**：將使用者輸入的公開 Telegram 頻道加入隨機探索推薦池。
+   - **輸入參數**：
+     - `channel` (string, required): 頻道 Handle 或 `@username`（例如 `@oliservice`、`technews_tw`）。
+   - **回傳**：`{ ok: true, handle: string, message: string, totalPoolCount: number }`
+
 ---
 
 ## 網站入口與 API

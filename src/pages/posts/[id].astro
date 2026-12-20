@@ -1,5 +1,4 @@
 ---
-import { getEnv, assetUrl } from '../../lib/env'
 import List from '../../components/list.astro'
 import { getChannelInfo } from '../../lib/telegram'
 import { isValidNumericId } from '../../lib/request-guard'
@@ -7,8 +6,6 @@ import { isValidNumericId } from '../../lib/request-guard'
 if (!isValidNumericId(Astro.params.id)) {
   return Astro.rewrite('/404')
 }
-
-const { SITE_URL } = Astro.locals
 
 const [channelInfo, post] = await Promise.all([
   getChannelInfo(Astro),
@@ -18,27 +15,15 @@ const [channelInfo, post] = await Promise.all([
   }),
 ])
 
+if (!post || !post.id) {
+  return Astro.rewrite('/404')
+}
+
 const channel = {
   ...(channelInfo || {}),
   posts: [post],
   seo: post,
 }
-
-const staticProxy = getEnv(import.meta.env, Astro, 'STATIC_PROXY') ?? '/static/'
 ---
 
-<List channel={channel} before={false} after={false} isItem={true}>
-  <div slot="header" id="breadcrumb">
-    <img
-      src={channel?.avatar?.startsWith('http') ? staticProxy + channel?.avatar : assetUrl('/favicon.svg')}
-      alt={channel?.title}
-      loading="eager"
-      class="breadcrumb-avatar"
-    />
-    <div class="breadcrumb-title">
-      <a href={SITE_URL} class="site-title" title={channel?.title}>
-        {channel.title}
-      </a>
-    </div>
-  </div>
-</List>
+<List channel={channel} before={false} after={false} isItem={true} />

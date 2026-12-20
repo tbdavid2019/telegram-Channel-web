@@ -13,18 +13,31 @@ export async function GET(Astro) {
   url.pathname = SITE_URL
   url.search = ''
 
-  return Response.json({
+  const json = {
     version: 'https://jsonfeed.org/version/1.1',
     title: `${tag ? `${tag} | ` : ''}${channel.title}`,
     description: channel.description,
     home_page_url: url.toString(),
-    items: posts.map(item => ({
-      url: `${url.toString()}posts/${item.id}`,
-      title: item.title,
-      description: item.description,
-      date_published: new Date(item.datetime),
-      tags: item.tags,
-      content_html: item.content,
-    })),
+    feed_url: `${url.toString()}rss.json${tag ? `?tag=${encodeURIComponent(tag)}` : ''}`,
+    items: posts.map((item) => {
+      const dt = item.datetime ? new Date(item.datetime) : null
+      return {
+        id: String(item.id),
+        url: `${url.toString()}posts/${item.id}`,
+        title: item.title,
+        summary: item.text || item.description || '',
+        date_published: dt && !Number.isNaN(dt.getTime()) ? dt.toISOString() : undefined,
+        tags: item.tags,
+        content_html: item.content,
+      }
+    }),
+  }
+
+  return new Response(JSON.stringify(json, null, 2), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/feed+json; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
   })
 }

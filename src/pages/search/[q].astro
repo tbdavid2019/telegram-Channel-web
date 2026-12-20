@@ -2,7 +2,14 @@
 import List from '../../components/list.astro'
 import { getChannelInfo } from '../../lib/telegram'
 
-const q = Astro.url.searchParams.get('q') || decodeURIComponent(Astro.params.q || '')
+const rawParam = Astro.params.q || ''
+let decodedParam = rawParam
+try {
+  decodedParam = decodeURIComponent(rawParam)
+} catch {
+  decodedParam = rawParam
+}
+const q = Astro.url.searchParams.get('q') || decodedParam
 const channel = await getChannelInfo(Astro, {
   q,
 })

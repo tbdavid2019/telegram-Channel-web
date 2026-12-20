@@ -4,7 +4,6 @@ import {
   extractPostExcerpt,
   extractArticleSections,
   injectSectionAnchors,
-  getFallbackLandmarks,
   buildTimelineToc,
   stripHtml,
 } from '../src/lib/telegram/toc.js'

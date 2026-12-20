@@ -187,16 +187,27 @@ export async function validateClearanceCookie(cookieValue, secret, userAgent = '
   }
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 /**
  * Render the branded Turnstile Challenge HTML page
  */
 export function renderChallengePage({ siteKey, brand = '888 Telegram 頻道瀏覽器' }) {
+  const safeSiteKey = escapeHtml(siteKey)
+  const safeBrand = escapeHtml(brand)
   return `<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>安全驗證 ｜ ${brand}</title>
+  <title>安全驗證 ｜ ${safeBrand}</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -310,7 +321,7 @@ export function renderChallengePage({ siteKey, brand = '888 Telegram 頻道瀏�
     <div class="widget-container">
       <div
         class="cf-turnstile"
-        data-sitekey="${siteKey}"
+        data-sitekey="${safeSiteKey}"
         data-callback="onTurnstileSuccess"
         data-error-callback="onTurnstileError"
         data-action="site_access"
@@ -319,7 +330,7 @@ export function renderChallengePage({ siteKey, brand = '888 Telegram 頻道瀏�
     </div>
     
     <div id="status-msg" class="status">驗證進行中...</div>
-    <div class="footer-note">${brand} · 防護系統由 Cloudflare Turnstile 提供</div>
+    <div class="footer-note">${safeBrand} · 防護系統由 Cloudflare Turnstile 提供</div>
   </div>
 
   <script>

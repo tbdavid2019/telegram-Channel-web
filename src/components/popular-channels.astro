@@ -27,7 +27,7 @@ const recentChannels = limit > 0
 
 const anyChannel = getEnv(import.meta.env, Astro, 'ANYCHANNEL') === 'true'
 const defaultChannel = (getEnv(import.meta.env, Astro, 'CHANNEL') || '').toLowerCase()
-const readerBase = getEnv(import.meta.env, Astro, 'READER_URL') || 'https://telegram.david888.com'
+const readerBase = (getEnv(import.meta.env, Astro, 'READER_URL') || 'https://telegram.david888.com').replace(/\/+$/, '')
 
 function getChannelHref(handle) {
   const norm = handle.toLowerCase()
@@ -65,16 +65,16 @@ const extraCount = Math.max(0, recentChannels.length - 10)
               >
                 <span class="popular-rank">{String(index + 1).padStart(2, '0')}</span>
                 <span class="popular-channel-copy">
-                  <span class="popular-channel-title-row">
-                    <strong class="popular-channel-title">{recentChannel.title}</strong>
+                  <strong class="popular-channel-title">{recentChannel.title}</strong>
+                  <small class="popular-channel-meta">
                     {isPinned && (
                       <span class="pinned-indicator golden-badge" title="黃金席位 · 官方預設保留">
-                        <Crown size={12} class="golden-crown-icon" aria-hidden="true" />
+                        <Crown size={11} class="golden-crown-icon" aria-hidden="true" />
                         <span>黃金席位</span>
                       </span>
                     )}
-                  </span>
-                  <small class="popular-channel-meta">@{recentChannel.handle} · <span data-i18n="popularViews" data-i18n-count={recentChannel.count}>{(recentChannel.count || 0).toLocaleString()} 次瀏覽</span></small>
+                    <span class="popular-channel-meta-text">@{recentChannel.handle} · <span data-i18n="popularViews" data-i18n-count={recentChannel.count}>{(recentChannel.count || 0).toLocaleString()} 次瀏覽</span></span>
+                  </small>
                 </span>
                 <ArrowRight size={14} class="popular-arrow" aria-hidden="true" />
               </a>
@@ -271,21 +271,10 @@ const extraCount = Math.max(0, recentChannels.length - 10)
     gap: 2px;
   }
 
-  .popular-channel-title-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .popular-channel-title,
-  .popular-channel-meta {
+  .popular-channel-title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .popular-channel-title {
     font-size: 0.9375rem;
     font-weight: 600;
     color: var(--ink);
@@ -296,10 +285,10 @@ const extraCount = Math.max(0, recentChannels.length - 10)
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    font-size: 0.75rem;
+    gap: 3px;
+    font-size: 0.6875rem;
     font-weight: 700;
-    padding: 2px 6px;
+    padding: 1px 6px;
     border-radius: 4px;
     background: var(--primary);
     color: var(--ink);
@@ -313,9 +302,20 @@ const extraCount = Math.max(0, recentChannels.length - 10)
   }
 
   .popular-channel-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 6px;
+    min-width: 0;
     color: var(--secondary-color);
     font-family: var(--font-mono);
-    font-size: 0.8125rem;
+    font-size: 0.78rem;
+  }
+
+  .popular-channel-meta-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .popular-arrow {

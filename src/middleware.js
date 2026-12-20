@@ -109,7 +109,7 @@ export async function onRequest(context, next) {
 
   if (context.url.pathname.startsWith('/search') && context.params.q?.startsWith('#')) {
     const tag = context.params.q.replace('#', '')
-    context.locals.RSS_URL = `${context.locals.SITE_URL}rss.xml?tag=${tag}`
+    context.locals.RSS_URL = `${context.locals.SITE_URL}rss.xml?tag=${encodeURIComponent(tag)}`
     context.locals.RSS_PREFIX = `${tag} | `
   }
 
@@ -146,7 +146,12 @@ export async function onRequest(context, next) {
       } else {
         response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
       }
-    } else if (!response.headers.has('Cache-Control')) {
+    } else if (
+      !response.headers.has('Cache-Control') &&
+      (context.request.method === 'GET' || context.request.method === 'HEAD') &&
+      response.status >= 200 &&
+      response.status < 400
+    ) {
       response.headers.set('Cache-Control', 'public, max-age=300, s-maxage=300')
     }
   }

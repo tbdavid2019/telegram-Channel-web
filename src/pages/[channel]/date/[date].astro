@@ -6,9 +6,10 @@ import Item from '../../../components/item.astro'
 import TocSidebar from '../../../components/toc-sidebar.astro'
 import { Calendar as CalendarIcon, ArrowLeft, ArrowRight } from 'lucide-astro'
 import { getChannelInfo } from '../../../lib/telegram'
+import { getPostsForDate } from '../../../lib/telegram/date-posts'
 import { normalizeTelegramTarget } from '../../../lib/telegram/normalize'
 import { isValidDateParam } from '../../../lib/request-guard'
-import { savePosts, getPostIdsByDate, getAdjacentDates } from '../../../lib/db'
+import { savePosts, getAdjacentDates } from '../../../lib/db'
 import dayjs from 'dayjs'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
@@ -55,23 +56,13 @@ if (channel.posts && channel.posts.length > 0 && !shouldSkipBotPublicWrite) {
   }
 }
 
-// Get post IDs for this date from database
-let datePostIds = []
-try {
-  datePostIds = await getPostIdsByDate(targetDate, target.handle, tz)
-} catch (e) {
-  console.error('Failed to get posts by date:', e.message)
-}
-
-// Filter posts for this date using Half-Open interval [00:00:00, 24:00:00)
-const dayStartMs = dayjs.tz(targetDate, tz).startOf('day').valueOf()
-const dayEndMs = dayjs.tz(targetDate, tz).add(1, 'day').startOf('day').valueOf()
-
-const posts = channel.posts?.filter(post => {
-  if (!post.datetime) return false
-  const postMs = new Date(post.datetime).getTime()
-  return postMs >= dayStartMs && postMs < dayEndMs
-}) || []
+// Resolve posts for this date (fresh timeline first, then DB-indexed historical posts)
+const posts = await getPostsForDate(Astro, {
+  channel,
+  channelName: target.handle,
+  targetDate,
+  tz,
+})
 
 // Get adjacent dates
 let adjacentDates = { prevDate: null, nextDate: null }
@@ -125,7 +116,7 @@ channel.seo = { ...(channel.seo || {}), noindex: true, nofollow: true }
     )}
 
     <div class="pages-info">
-      <a href={channelUrl} class="home-link" data-i18n="backHome">返回頻道</a>
+      <a href={channelUrl} class="home-link" data-i18n="backToChannel">返回頻道</a>
     </div>
 
     {adjacentDates.prevDate ? (

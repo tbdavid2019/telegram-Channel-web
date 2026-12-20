@@ -30,21 +30,24 @@ export async function GET(Astro) {
       },
     ],
     language: 'zh-tw',
-    items: posts.map(item => ({
-      id: item.id,
-      url: `${Astro.locals.SITE_URL}posts/${item.id}`,
-      title: item.title,
-      content_html: item.content,
-      summary: item.text,
-      date_published: new Date(item.datetime).toISOString(),
-      tags: item.tags,
-    })),
+    items: posts.map((item) => {
+      const dt = item.datetime ? new Date(item.datetime) : null
+      return {
+        id: String(item.id),
+        url: `${Astro.locals.SITE_URL}posts/${item.id}`,
+        title: item.title,
+        content_html: item.content,
+        summary: item.text,
+        date_published: dt && !Number.isNaN(dt.getTime()) ? dt.toISOString() : undefined,
+        tags: item.tags,
+      }
+    }),
   }
 
   return new Response(JSON.stringify(json, null, 2), {
     status: 200,
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/feed+json; charset=utf-8',
       'Cache-Control': 'public, max-age=3600',
     },
   })
