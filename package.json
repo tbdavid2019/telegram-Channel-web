@@ -28,7 +28,7 @@
     "pg": "^8.23.1",
     "prismjs": "^1.30.0",
     "prismjs-components-importer": "^0.2.0",
-    "sanitize-html": "^2.18.2"
+    "sanitize-html": "^2.19.0"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
