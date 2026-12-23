@@ -51,7 +51,7 @@
     "simple-git-hooks": "^2.14.0",
     "std-env": "^4.3.0",
     "typescript": "^6.0.3",
-    "workerd": "^1.20261210.1",
+    "workerd": "^1.20261217.1",
     "wrangler": "^4.173.1"
   },
   "pnpm": {
