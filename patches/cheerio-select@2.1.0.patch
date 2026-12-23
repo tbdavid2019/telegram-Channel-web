@@ -1,3 +1,17 @@
+diff --git a/lib/esm/index.js b/lib/esm/index.js
+index ea6c7f018b0c336c1ebc29ca56a989175c642c35..3114a780e6c2128ad5074833c160148db9adaccd 100644
+--- a/lib/esm/index.js
++++ b/lib/esm/index.js
+@@ -1,6 +1,8 @@
+ import { parse, SelectorType, isTraversal } from "css-what";
+ import { _compileToken as compileToken, prepareContext, } from "css-select";
+-import * as DomUtils from "domutils";
++import * as DomUtilsImport from "domutils";
++// domutils@4 removed isTag (moved to domhandler); restore it for css-select@5/cheerio-select@2 adapter use.
++const DomUtils = DomUtilsImport.isTag ? DomUtilsImport : { ...DomUtilsImport, isTag: (node) => !!node && (node.type === "tag" || node.type === "script" || node.type === "style") };
+ import * as boolbase from "boolbase";
+ import { getDocumentRoot, groupSelectors } from "./helpers.js";
+ import { isFilter, getLimit, } from "./positionals.js";
 diff --git a/lib/index.js b/lib/index.js
 index 9366d713914a87fa7f2691629b0e652d2c150724..d06344317140c360276e073387ff15c14073b495 100644
 --- a/lib/index.js

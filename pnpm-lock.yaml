@@ -52,10 +52,10 @@ overrides:
 
 patchedDependencies:
   cheerio-select@2.1.0:
-    hash: 814812fa716f200cbf0ee231a1894113cccd3192c4dc4c866ac21324deffe55e
+    hash: ddc564f44531f80ec69ad212d11e1db89caa5492cf63c1122c1392ba6bd2d334
     path: patches/cheerio-select@2.1.0.patch
   css-select@5.2.2:
-    hash: a1f11de79aafd01ea5dc2452fcadc5736db970d6c8ba2f0b46f41b9de2727e63
+    hash: 6b3d037e685f91f0d675d9487a5ea812f894c175294fb269998923b452007156
     path: patches/css-select@5.2.2.patch
 
 importers:
@@ -8656,10 +8656,10 @@ snapshots:
 
   character-entities@2.0.2: {}
 
-  cheerio-select@2.1.0(patch_hash=814812fa716f200cbf0ee231a1894113cccd3192c4dc4c866ac21324deffe55e):
+  cheerio-select@2.1.0(patch_hash=ddc564f44531f80ec69ad212d11e1db89caa5492cf63c1122c1392ba6bd2d334):
     dependencies:
       boolbase: 1.0.0
-      css-select: 5.2.2(patch_hash=a1f11de79aafd01ea5dc2452fcadc5736db970d6c8ba2f0b46f41b9de2727e63)
+      css-select: 5.2.2(patch_hash=6b3d037e685f91f0d675d9487a5ea812f894c175294fb269998923b452007156)
       css-what: 8.1.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
@@ -8667,7 +8667,7 @@ snapshots:
 
   cheerio@1.2.0:
     dependencies:
-      cheerio-select: 2.1.0(patch_hash=814812fa716f200cbf0ee231a1894113cccd3192c4dc4c866ac21324deffe55e)
+      cheerio-select: 2.1.0(patch_hash=ddc564f44531f80ec69ad212d11e1db89caa5492cf63c1122c1392ba6bd2d334)
       dom-serializer: 2.0.0
       domhandler: 5.0.3
       domutils: 4.1.2
@@ -8804,7 +8804,7 @@ snapshots:
     dependencies:
       uncrypto: 0.1.3
 
-  css-select@5.2.2(patch_hash=a1f11de79aafd01ea5dc2452fcadc5736db970d6c8ba2f0b46f41b9de2727e63):
+  css-select@5.2.2(patch_hash=6b3d037e685f91f0d675d9487a5ea812f894c175294fb269998923b452007156):
     dependencies:
       boolbase: 1.0.0
       css-what: 8.1.0
