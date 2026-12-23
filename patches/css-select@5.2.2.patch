@@ -1,0 +1,19 @@
+diff --git a/lib/index.js b/lib/index.js
+index 0dc6da01a5cb885043363f4fddd197f81c85ddda..a9efdef5271a52b1cd8df07317c4ada5e9081700 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -28,6 +28,14 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.aliases = exports.pseudos = exports.filters = exports.is = exports.selectOne = exports.selectAll = exports.prepareContext = exports._compileToken = exports._compileUnsafe = exports.compile = void 0;
+ var DomUtils = __importStar(require("domutils"));
++// domutils@4 removed isTag (moved to domhandler); restore it for css-select@5 adapter use.
++if (!DomUtils.isTag) {
++    DomUtils = Object.assign({}, DomUtils, {
++        isTag: function (node) {
++            return !!node && (node.type === "tag" || node.type === "script" || node.type === "style");
++        },
++    });
++}
+ var boolbase_1 = __importDefault(require("boolbase"));
+ var compile_js_1 = require("./compile.js");
+ var subselects_js_1 = require("./pseudo-selectors/subselects.js");
