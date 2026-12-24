@@ -38,7 +38,7 @@
     "@astrojs/vercel": "^12.0.1",
     "@edgeone/astro": "^1.2.0",
     "@types/prismjs": "^1.26.6",
-    "astro": "^7.5.1",
+    "astro": "^7.5.2",
     "astro-eslint-parser": "^3.2.0",
     "autoprefixer": "^10.7.1",
     "cssnano": "^9.9.0",
