@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24
+
+### Changed
+
+- **整合 Dependabot 依賴更新並完成全介面相容性驗證 (`package.json`, `pnpm-lock.yaml`)**：
+  - 升級 `astro`（`^7.5.1` → `^7.5.2`，鎖定 `7.5.3`，取代 PR #34）、`@sentry/astro`（`^11.23.0` → `^11.28.0`，鎖定 `11.29.0`，取代 PR #33）、`wrangler`（`^4.173.1` → `^4.176.0`，鎖定 `4.177.0`，取代 PR #29）與 `cssnano`（`^9.9.0` → `^10.2.0`，取代 PR #28）。
+  - 維持 `pnpm.overrides` 中 `path-to-regexp: ^6.3.0` 相容性鎖定；實測 `pnpm audit` 0 漏洞、`node --test test/*.test.js` 49/49 通過、`pnpm lint` 通過，且全部 5 種 Astro 部署介面（`node`/`DOCKER`、`cloudflare_pages`、`netlify`、`vercel`、`edgeone`）皆建置成功。
+
 ## 2026-12-21
 
 ### Fixed

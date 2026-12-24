@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
-    "@sentry/astro": "^11.23.0",
+    "@sentry/astro": "^11.28.0",
     "cheerio": "^1.2.0",
     "dayjs": "^1.11.23",
     "flourite": "^1.3.0",
@@ -38,10 +38,10 @@
     "@astrojs/vercel": "^12.0.1",
     "@edgeone/astro": "^1.2.0",
     "@types/prismjs": "^1.26.6",
-    "astro": "^7.5.1",
+    "astro": "^7.5.2",
     "astro-eslint-parser": "^3.2.0",
     "autoprefixer": "^10.7.1",
-    "cssnano": "^9.9.0",
+    "cssnano": "^10.2.0",
     "eslint": "10.17.0",
     "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-format": "^2.0.1",
@@ -52,7 +52,7 @@
     "std-env": "^4.3.0",
     "typescript": "^6.0.3",
     "workerd": "^1.20261217.1",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "pnpm": {
     "overrides": {
