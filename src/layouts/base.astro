@@ -640,6 +640,25 @@ const ogType = seo?.id ? 'article' : 'website'
     {turnstileEnabled && (
       <div id="cf-turnstile-global" style="display:none;position:fixed;bottom:16px;right:16px;z-index:99999;" data-sitekey={turnstileSiteKey}></div>
     )}
+    <script>
+      import { attachImeFormGuard } from '../lib/ime'
+
+      function setupSidebarSearchImeGuard() {
+        document.querySelectorAll<HTMLFormElement>('form.search-form').forEach((form) => {
+          if (form.dataset.imeBound === 'true') return
+          form.dataset.imeBound = 'true'
+          const input = form.querySelector<HTMLInputElement>('input[type="search"], input[name="q"]')
+          attachImeFormGuard(form, input)
+        })
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupSidebarSearchImeGuard)
+      } else {
+        setupSidebarSearchImeGuard()
+      }
+      document.addEventListener('astro:page-load', setupSidebarSearchImeGuard)
+    </script>
     <script src="../scripts/turnstile-forms.js"></script>
   </body>
 </html>

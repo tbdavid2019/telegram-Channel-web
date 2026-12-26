@@ -60,6 +60,7 @@ const formId = `${idPrefix}-form`
 </search>
 
 <script>
+  import { attachImeFormGuard } from '../lib/ime'
   import { normalizeTelegramTarget } from '../lib/telegram/normalize'
 
   function setupChannelSearchForms() {
@@ -69,6 +70,7 @@ const formId = `${idPrefix}-form`
 
       const input = form.querySelector<HTMLInputElement>('input[name="channel"]')
       const error = form.querySelector<HTMLElement>('.channel-error')
+      attachImeFormGuard(form, input)
 
       input?.addEventListener('input', () => {
         if (input.getAttribute('aria-invalid') === 'true') {

@@ -299,6 +299,7 @@ if (postMatch) {
 )}
 
 <script>
+  import { attachImeFormGuard } from '../lib/ime'
   import { normalizeTelegramTarget } from '../lib/telegram/normalize'
 
   function setupQuickChannelModal() {
@@ -312,6 +313,7 @@ if (postMatch) {
 
     if (!trigger || !dialog || dialog.dataset.bound === 'true') return
     dialog.dataset.bound = 'true'
+    attachImeFormGuard(form, input)
 
     function clearFeedback() {
       if (input) input.setAttribute('aria-invalid', 'false')
