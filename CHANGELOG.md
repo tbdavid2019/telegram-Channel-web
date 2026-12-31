@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-31
+
+### Security
+
+- **全面修復 Dependabot 警報與 `pnpm audit` 漏洞 (`package.json`, `pnpm-lock.yaml`)**：
+  - 升級 `pnpm.overrides` 安全下限並更新鎖定版本：`tar`（`>=8.2.1`，鎖定 `8.2.3`，修復 Dependabot #499 / `GHSA-4fq2-59rh-c7cw` 與 `GHSA-q375-c72j-q2hj`）、`minimatch`（`>=11.0.25`，鎖定 `11.0.31`，修復 Dependabot #500 / `GHSA-p9q2-3w37-w9wr`）、`glob`（`>=15.0.5`，鎖定 `15.0.20`，修復 `GHSA-c2rc-mfgr-7g6v` 與 `GHSA-ph72-6qx5-m2gq`）與 `js-yaml`（`>=4.3.3 <5.0.0`，鎖定 `4.3.3`，修復 `GHSA-2xrw-5p2q-h55j`）。
+
+### Changed
+
+- **整合 Dependabot 依賴更新並完成全介面相容性驗證 (`package.json`, `pnpm-lock.yaml`)**：
+  - 升級 `lru-cache`（`^11.5.3` → `^11.6.8`，取代 PR #39）、`marked`（`^18.4.2` → `^18.4.5`，取代 PR #40）、`@astrojs/node`（`^11.2.1` → `^11.2.3`，取代 PR #36）、`@astrojs/netlify`（`^8.2.15` → `^8.3.1`，取代 PR #37）、`@astrojs/vercel`（`^12.0.1` → `^12.0.3`，取代 PR #38）、`lint-staged`（`^17.7.0` → `^17.7.1`，取代 PR #41）與 `workerd`（`^1.20261217.1` → `^1.20261223.1`，鎖定 `1.20261229.1`，取代 PR #42）。
+  - 維持 `pnpm.overrides` 中 `path-to-regexp: ^6.3.0` 相容性鎖定；實測 `pnpm audit` 0 漏洞、`node --test test/*.test.js` 49/49 通過、`pnpm lint` 通過，且全部 5 種 Astro 部署介面（`node`/`DOCKER`、`cloudflare_pages`、`netlify`、`vercel`、`edgeone`）皆建置成功。
+
 ## 2026-12-24
 
 ### Changed
