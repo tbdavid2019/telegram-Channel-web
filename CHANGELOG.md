@@ -5,7 +5,7 @@
 ### Security
 
 - **全面修復 Dependabot 警報與 `pnpm audit` 漏洞 (`package.json`, `pnpm-lock.yaml`)**：
-  - 升級 `pnpm.overrides` 安全下限並更新鎖定版本：`tar`（`>=8.2.1`，鎖定 `8.2.3`，修復 Dependabot #499 / `GHSA-4fq2-59rh-c7cw` 與 `GHSA-q375-c72j-q2hj`）、`minimatch`（`>=11.0.25`，鎖定 `11.0.31`，修復 Dependabot #500 / `GHSA-p9q2-3w37-w9wr`）、`glob`（`>=15.0.5`，鎖定 `15.0.20`，修復 `GHSA-c2rc-mfgr-7g6v` 與 `GHSA-ph72-6qx5-m2gq`）與 `js-yaml`（`>=4.3.3 <5.0.0`，鎖定 `4.3.3`，修復 `GHSA-2xrw-5p2q-h55j`）。
+  - 升級 `pnpm.overrides` 安全下限並更新鎖定版本：`tar`（`>=8.2.1`，鎖定 `8.2.3`，修復 Dependabot #499 / `GHSA-4fq2-59rh-c7cw` 與 `GHSA-q375-c72j-q2hj`）、`minimatch`（`>=11.0.25`，鎖定 `11.0.31`，修復 Dependabot #500 / `GHSA-p9q2-3w37-w9wr`）、`ws`（`>=8.23.4`，鎖定 `8.23.4`，修復 Dependabot #501 / `GHSA-25qv-j4h4-x525` 與 #502 / `GHSA-8862-65x6-997w`）、`glob`（`>=15.0.5`，鎖定 `15.0.20`，修復 `GHSA-c2rc-mfgr-7g6v` 與 `GHSA-ph72-6qx5-m2gq`）與 `js-yaml`（`>=4.3.3 <5.0.0`，鎖定 `4.3.3`，修復 `GHSA-2xrw-5p2q-h55j`）。
 
 ### Changed
 
